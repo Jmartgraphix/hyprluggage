@@ -49,7 +49,6 @@ hl.bind("SUPER + mouse_down", hl.dsp.focus({ workspace = "e+1" }), { description
 hl.bind("SUPER + mouse_up", hl.dsp.focus({ workspace = "e-1" }), { description = "Scroll active workspace backward" })
 hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { description = "Move window", mouse = true })
 hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { description = "Resize window", mouse = true })
-
 -- Occupied-workspace navigation on the focused monitor (workspaces.lua): skips empty
 -- gaps, may create a new workspace after the last one up to 10, never wraps. Additive
 -- to the binds above. Added last: every bind above is registered before this module is loaded.
