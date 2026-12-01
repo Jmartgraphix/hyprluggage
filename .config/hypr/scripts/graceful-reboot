@@ -5,12 +5,13 @@
 # Confirm first. A second press within 2 seconds skips the prompt.
 
 scrDir="$(cd "$(dirname "$0")" && pwd)"
+source "$HOME/.config/hypr/scripts/hyprctl-lib.sh"
 "$scrDir/power-confirm" reboot "Reboot" || exit 0
 
 # Close all Hyprland windows gracefully
 close_all_windows() {
   hyprctl clients -j | jq -r ".[].address" | while read -r addr; do
-    hyprctl dispatch closewindow address:"$addr" 2>/dev/null
+    hl_dispatch "hl.dsp.window.close({ window = $(hl_str "address:$addr") })" 2>/dev/null || true
   done
 }
 
