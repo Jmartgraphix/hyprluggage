@@ -429,6 +429,8 @@ Remove an Aether theme like any other: open the TUI with `Super + I` and choose 
 | `Super + Arrow` | Move Focus |
 | `Super + Shift + Arrow` | Move Window |
 | `Super + Ctrl + Left/Right` | Previous/Next Workspace |
+| `Super + Page Up/Down` | Previous/Next occupied workspace (skips empty ones, new one up to 10, no wrap) |
+| `Super + Shift + Page Up/Down` | Move window to previous/next occupied workspace and follow it |
 | `Super + -` / `Super + =` | Resize Window |
 | `Super + 1-9, 0` | Switch Workspace (1–10) |
 | `Super + Shift + 1-9, 0` | Move to Workspace (1–10) |
@@ -482,6 +484,7 @@ Remove an Aether theme like any other: open the TUI with `Super + I` and choose 
 | `Ctrl + Alt` + same key | Twin of most Super binds |
 | `Ctrl + Alt + K` | Show remote keybinds |
 | `Ctrl + Alt + Space` | App launcher (VNC twin of Super+Space) |
+| `Ctrl + Alt + Page Up/Down` | Previous/Next occupied workspace (twin; add Shift to move the window) |
 
 Some Space-family theme chords are remapped under Ctrl+Alt — see [`.config/hypr/VNC.md`](.config/hypr/VNC.md).
 
