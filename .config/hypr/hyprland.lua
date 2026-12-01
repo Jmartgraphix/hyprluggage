@@ -13,6 +13,7 @@ require("looknfeel")
 require("autostart")
 require("animations")
 require("windowsrules")
+require("workspaces")
 require("tiling")
 require("media")
 
