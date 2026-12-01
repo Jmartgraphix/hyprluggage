@@ -91,3 +91,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check theme layout and colors.toml parsing
         run: bash install/themes/smoke-themes.sh
+
+  hyprctl-lua:
+    name: hyprctl Lua syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: No hyprctl keyword / legacy dispatch
+        run: bash install/check-hyprctl-lua.sh

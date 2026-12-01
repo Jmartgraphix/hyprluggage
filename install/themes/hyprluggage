@@ -594,10 +594,23 @@ cmd_doctor() {
 		hypr_ver=$(hyprctl version 2>/dev/null | head -1 || true)
 		if [[ -n "$hypr_ver" ]]; then
 			doctor_ok "hyprland $hypr_ver"
+			if [[ "$(hyprctl eval 'return true' 2>&1)" == "ok" ]]; then
+				doctor_ok "hyprctl eval (Lua IPC) works"
+			else
+				doctor_err "hyprctl eval failed: hyprluggage scripts can't change live settings"
+			fi
 		elif [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
 			doctor_err "hyprctl cannot talk to this Hyprland session"
 		else
 			doctor_warn "hyprctl has no compositor session (not an error outside Hyprland)"
+		fi
+	fi
+
+	if [[ -f "$DOTFILES/install/check-hyprctl-lua.sh" ]]; then
+		if bash "$DOTFILES/install/check-hyprctl-lua.sh" "$DOTFILES" >/dev/null 2>&1; then
+			doctor_ok "no pre-Lua hyprctl calls in repo"
+		else
+			doctor_err "pre-Lua hyprctl calls in repo (run: bash $DOTFILES/install/check-hyprctl-lua.sh)"
 		fi
 	fi
 
