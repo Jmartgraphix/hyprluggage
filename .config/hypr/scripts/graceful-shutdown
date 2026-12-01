@@ -6,7 +6,19 @@
 
 scrDir="$(cd "$(dirname "$0")" && pwd)"
 source "$HOME/.config/hypr/scripts/hyprctl-lib.sh"
-"$scrDir/power-confirm" shutdown "Shut down" || exit 0
+# Closing the caller's terminal kills this process before poweroff. Confirm
+# here, then let a user service do the close and the poweroff.
+if [[ "${HYPRLUGGAGE_POWER_DETACHED:-}" != 1 ]]; then
+	"$scrDir/power-confirm" shutdown "Shut down" || exit 0
+	if systemd-run --user --quiet --collect --no-block \
+		--setenv=HYPRLUGGAGE_POWER_DETACHED=1 \
+		--setenv=HYPRLAND_INSTANCE_SIGNATURE="${HYPRLAND_INSTANCE_SIGNATURE:-}" \
+		--setenv=XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}" \
+		--setenv=WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}" \
+		"$0"; then
+		exit 0
+	fi
+fi
 
 # Close all Hyprland windows gracefully
 close_all_windows() {
@@ -22,4 +34,4 @@ close_all_windows
 sleep 1
 
 # Power off without wall message
-systemctl poweroff --no-wall
+systemctl poweroff --no-wall || notify-send -u critical "Shutdown failed" "systemctl poweroff --no-wall failed"
