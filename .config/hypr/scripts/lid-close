@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Hybrid lid-close: clamshell if an external monitor is connected, else suspend.
 set -euo pipefail
+source "$HOME/.config/hypr/scripts/hyprctl-lib.sh"
 
 monitors_json=$(hyprctl monitors -j 2>/dev/null || echo "[]")
 
@@ -9,7 +10,7 @@ internal=$(echo "$monitors_json" | jq -r '.[] | select(.name | test("^(eDP|LVDS|
 
 if [[ "${externals:-0}" -gt 0 ]]; then
 	if [[ -n "${internal:-}" ]]; then
-		hyprctl keyword monitor "${internal},disable" >/dev/null
+		hl_eval "hl.monitor({ output = $(hl_str "$internal"), disabled = true })"
 	fi
 else
 	systemctl suspend

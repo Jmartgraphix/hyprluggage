@@ -1,11 +1,12 @@
 #!/bin/bash
+source "$HOME/.config/hypr/scripts/hyprctl-lib.sh"
 
 screensaver_in_focus() {
   hyprctl activewindow -j | jq -e '.class == "Screensaver"' >/dev/null 2>&1
 }
 
 exit_screensaver() {
-  hyprctl keyword cursor:invisible false
+  hl_eval 'hl.config({ cursor = { invisible = false } })' 2>/dev/null
   pkill -x tte 2>/dev/null
   pkill -f "alacritty --class Screensaver" 2>/dev/null
   exit 0
@@ -15,7 +16,7 @@ exit_screensaver() {
 trap exit_screensaver SIGINT SIGTERM SIGHUP SIGQUIT
 
 printf '\033]11;rgb:00/00/00\007' # Set background color to black
-hyprctl keyword cursor:invisible true &>/dev/null
+hl_eval 'hl.config({ cursor = { invisible = true } })' 2>/dev/null
 
 tty=$(tty 2>/dev/null)
 armed=0

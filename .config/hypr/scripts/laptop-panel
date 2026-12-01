@@ -2,6 +2,7 @@
 # Enable/disable the internal laptop panel (eDP|LVDS|DSI).
 # Usage: laptop-panel on|off|enable|disable
 set -euo pipefail
+source "$HOME/.config/hypr/scripts/hyprctl-lib.sh"
 
 action="${1:-}"
 monitors_json="$(hyprctl monitors all -j 2>/dev/null || hyprctl monitors -j 2>/dev/null || echo '[]')"
@@ -10,10 +11,10 @@ internal="${internal:-eDP-1}"
 
 case "$action" in
 on | enable | preferred)
-	hyprctl keyword monitor "${internal},preferred,auto,1"
+	hl_eval "hl.monitor({ output = $(hl_str "$internal"), mode = \"preferred\", position = \"auto\", scale = 1, disabled = false })"
 	;;
 off | disable)
-	hyprctl keyword monitor "${internal},disable"
+	hl_eval "hl.monitor({ output = $(hl_str "$internal"), disabled = true })"
 	;;
 *)
 	echo "usage: laptop-panel on|off" >&2
