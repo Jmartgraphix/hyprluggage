@@ -1,4 +1,5 @@
 #!/bin/bash
+source "$HOME/.config/hypr/scripts/hyprctl-lib.sh"
 
 STATE_FILE="/tmp/focus-mode-state"
 
@@ -7,9 +8,7 @@ gaps=$(hyprctl workspacerules -j | jq -r ".[] | select(.workspaceString == \"$wo
 
 if [[ $gaps == "0" ]]; then
 	# Switch to Vibe Mode
-	hyprctl keyword "workspace $workspace_id, gapsout:10, gapsin:4, bordersize:2"
-	hyprctl keyword decoration:rounding 15
-	hyprctl keyword animations:enabled true
+	hl_eval "hl.workspace_rule({ workspace = $(hl_str "$workspace_id"), gaps_out = 10, gaps_in = 4, border_size = 2 }); hl.config({ decoration = { rounding = 15 }, animations = { enabled = true } })" || exit 1
 
 	sed -i 's/background_opacity 1$/background_opacity 0.65/g' ~/.config/kitty/kitty.conf
 	pkill -SIGUSR1 -x kitty
@@ -19,9 +18,7 @@ if [[ $gaps == "0" ]]; then
 	notify-send "Vibe Mode"
 else
 	# Switch to Focus Mode
-	hyprctl keyword "workspace $workspace_id, gapsout:0, gapsin:0, bordersize:1"
-	hyprctl keyword decoration:rounding 0
-	hyprctl keyword animations:enabled false
+	hl_eval "hl.workspace_rule({ workspace = $(hl_str "$workspace_id"), gaps_out = 0, gaps_in = 0, border_size = 1 }); hl.config({ decoration = { rounding = 0 }, animations = { enabled = false } })" || exit 1
 
 	sed -i 's/background_opacity 0\.65$/background_opacity 1/g' ~/.config/kitty/kitty.conf
 	pkill -SIGUSR1 -x kitty

@@ -25,6 +25,10 @@ if [[ -f "$SCRIPT_DIR/dynamic-seed.sh" ]]; then
 	# shellcheck disable=SC1091
 	source "$SCRIPT_DIR/dynamic-seed.sh"
 fi
+if [[ -f "$DOTFILES/.config/hypr/scripts/hyprctl-lib.sh" ]]; then
+	# shellcheck disable=SC1091
+	source "$DOTFILES/.config/hypr/scripts/hyprctl-lib.sh"
+fi
 HYPRLUGGAGE_DIR="$HOME/.config/hyprluggage"
 CURRENT_LINK="$HYPRLUGGAGE_DIR/current"
 THEME_FILE="$HYPRLUGGAGE_DIR/.current-theme"
@@ -217,7 +221,7 @@ cmd_switch() {
 	new_theme="$theme"
 
 	info "Switching to $new_theme..."
-	hyprctl keyword misc:disable_autoreload 1 &>/dev/null || true
+	hl_eval 'hl.config({ misc = { disable_autoreload = true } })' 2>/dev/null || true
 
 	mkdir -p "$HYPRLUGGAGE_DIR"
 	printf '%s\n' "$new_theme" >"$THEME_FILE"
@@ -234,7 +238,7 @@ cmd_switch() {
 		set_wallpaper "$new_theme"
 	fi
 
-	hyprctl keyword misc:disable_autoreload 0 &>/dev/null || true
+	hl_eval 'hl.config({ misc = { disable_autoreload = false } })' 2>/dev/null || true
 
 	# Dynamic theme handles its own notification via change-theme script.
 	# Mako reload (hooks) + group-by=app-name can resurface a stale
@@ -262,9 +266,9 @@ cmd_reload() {
 	mkdir -p "$HYPRLUGGAGE_DIR"
 	ln -sfn "$THEMES_DIR/$theme" "$CURRENT_LINK"
 
-	hyprctl keyword misc:disable_autoreload 1 &>/dev/null || true
+	hl_eval 'hl.config({ misc = { disable_autoreload = true } })' 2>/dev/null || true
 	run_hooks
-	hyprctl keyword misc:disable_autoreload 0 &>/dev/null || true
+	hl_eval 'hl.config({ misc = { disable_autoreload = false } })' 2>/dev/null || true
 
 	ok "Reloaded $theme"
 }
@@ -590,10 +594,23 @@ cmd_doctor() {
 		hypr_ver=$(hyprctl version 2>/dev/null | head -1 || true)
 		if [[ -n "$hypr_ver" ]]; then
 			doctor_ok "hyprland $hypr_ver"
+			if [[ "$(hyprctl eval 'return true' 2>&1)" == "ok" ]]; then
+				doctor_ok "hyprctl eval (Lua IPC) works"
+			else
+				doctor_err "hyprctl eval failed: hyprluggage scripts can't change live settings"
+			fi
 		elif [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
 			doctor_err "hyprctl cannot talk to this Hyprland session"
 		else
 			doctor_warn "hyprctl has no compositor session (not an error outside Hyprland)"
+		fi
+	fi
+
+	if [[ -f "$DOTFILES/install/check-hyprctl-lua.sh" ]]; then
+		if bash "$DOTFILES/install/check-hyprctl-lua.sh" "$DOTFILES" >/dev/null 2>&1; then
+			doctor_ok "no pre-Lua hyprctl calls in repo"
+		else
+			doctor_err "pre-Lua hyprctl calls in repo (run: bash $DOTFILES/install/check-hyprctl-lua.sh)"
 		fi
 	fi
 

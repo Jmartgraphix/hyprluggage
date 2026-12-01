@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Re-enable the internal laptop panel after lid open (clamshell / wake).
 set -euo pipefail
+source "$HOME/.config/hypr/scripts/hyprctl-lib.sh"
 
 # Disabled monitors may only appear in "monitors all"
 monitors_json=$(hyprctl monitors all -j 2>/dev/null || hyprctl monitors -j 2>/dev/null || echo "[]")
@@ -9,4 +10,4 @@ internal="${internal:-eDP-1}"
 
 # Brief delay so DRM can settle after resume
 sleep 0.5
-hyprctl keyword monitor "${internal},preferred,auto,1" >/dev/null
+hl_eval "hl.monitor({ output = $(hl_str "$internal"), mode = \"preferred\", position = \"auto\", scale = 1, disabled = false })"
