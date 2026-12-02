@@ -4,6 +4,7 @@
 -- hyprluggage-session.target. Keep only env bootstrap + one-shots here.
 
 hl.on("hyprland.start", function()
+	hl.exec_cmd(os.getenv("HOME") .. "/.config/hypr/scripts/omacal-theme-arm")
 	hl.exec_cmd("dbus-update-activation-environment --systemd --all")
 	hl.exec_cmd('systemctl --user import-environment $(env | cut -d\'=\' -f1)')
 

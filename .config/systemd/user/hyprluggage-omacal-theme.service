@@ -1,0 +1,13 @@
+[Unit]
+Description=Arm the OmaCal theme path before session apps
+Documentation=file:%h/hyprluggage/README.md
+PartOf=graphical-session.target
+After=graphical-session-pre.target
+Before=xdg-desktop-autostart.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/hypr/scripts/omacal-theme-arm
+
+[Install]
+WantedBy=graphical-session.target

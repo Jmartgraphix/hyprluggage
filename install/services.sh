@@ -402,7 +402,8 @@ if [[ -d "$SESSION_UNIT_SRC" ]]; then
     for f in hyprluggage-session.target waybar.service waybar-monitor-resync.service \
         mako.service cliphist.service \
         wl-clip-persist.service awww.service swayosd.service polkit-gnome-agent.service \
-        kdeconnectd.service kdeconnect-indicator.service; do
+        kdeconnectd.service kdeconnect-indicator.service \
+        hyprluggage-omacal-theme.service; do
         link_session_unit "$f"
     done
 fi
@@ -419,6 +420,7 @@ if systemctl --user daemon-reload &>/dev/null; then
         polkit-gnome-agent.service
         kdeconnectd.service
         kdeconnect-indicator.service
+        hyprluggage-omacal-theme.service
     )
     # Drop distro WantedBy=graphical-session links (disable may delete our unit
     # symlinks — restore them before enable).
@@ -440,6 +442,18 @@ if systemctl --user daemon-reload &>/dev/null; then
     fi
 else
     warn "hyprluggage-session: systemd --user not available yet (enable after first graphical login)"
+fi
+
+# OmaCal theme path, before xdg autostart. Not part of hyprluggage-session.target
+# (that target is After=graphical-session.target, which is too late).
+_omacal_repo="${DOTFILES:-}"
+if [[ -z "$_omacal_repo" ]]; then
+    _omacal_repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+fi
+if [[ -f "$_omacal_repo/install/themes/omacal.sh" ]]; then
+    # shellcheck disable=SC1091
+    source "$_omacal_repo/install/themes/omacal.sh"
+    ensure_omacal_theme_unit "$_omacal_repo" || true
 fi
 
 # ── wayvnc + VNC Hyprland mod (browser remote / Gatwy) ─────────────────

@@ -25,3 +25,19 @@ install_nmwire || warn "nmwire refresh failed"
 if [[ -x "$DOTFILES/install/themes/sync-aether-hook.sh" ]]; then
 	"$DOTFILES/install/themes/sync-aether-hook.sh" || true
 fi
+
+# Arm the OmaCal theme path and enable the login unit. A pre-3.4.1
+# rollback has no hook; skip it. No greetd, no wayvnc.
+if [[ -x "$DOTFILES/install/themes/hooks/60-omacal.sh" ]]; then
+	_om_link="${CURRENT_LINK:-$HOME/.config/hyprluggage/current}"
+	if [[ ! -e "$_om_link" && ! -L "$_om_link" && -f "$DOTFILES/themes/octarine/.config/alacritty/colors.toml" ]]; then
+		_om_link="$DOTFILES/themes/octarine"
+	fi
+	CURRENT_LINK="$_om_link" THEMES_DIR="$DOTFILES/themes" \
+		bash "$DOTFILES/install/themes/hooks/60-omacal.sh" || true
+fi
+if [[ -f "$DOTFILES/install/themes/omacal.sh" ]]; then
+	# shellcheck disable=SC1091
+	source "$DOTFILES/install/themes/omacal.sh"
+	ensure_omacal_theme_unit "$DOTFILES" || true
+fi

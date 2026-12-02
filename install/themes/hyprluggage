@@ -25,6 +25,10 @@ if [[ -f "$SCRIPT_DIR/dynamic-seed.sh" ]]; then
 	# shellcheck disable=SC1091
 	source "$SCRIPT_DIR/dynamic-seed.sh"
 fi
+if [[ -f "$SCRIPT_DIR/omacal.sh" ]]; then
+	# shellcheck disable=SC1091
+	source "$SCRIPT_DIR/omacal.sh"
+fi
 if [[ -f "$DOTFILES/.config/hypr/scripts/hyprctl-lib.sh" ]]; then
 	# shellcheck disable=SC1091
 	source "$DOTFILES/.config/hypr/scripts/hyprctl-lib.sh"
@@ -339,44 +343,8 @@ cmd_import() {
 	"$SCRIPT_DIR/hyprluggage-import/import.sh" "$@"
 }
 
-# Keep in step with omacal_installed in install/themes/hooks/60-omacal.sh.
-omacal_installed() {
-	command -v omacal &>/dev/null && return 0
-	[[ -x "$HOME/.local/bin/omacal" ]] && return 0
-	[[ -d "$HOME/.local/share/com.omacal.app" ]] && return 0
-	[[ -d "$HOME/.var/app/com.omacal.app" ]] && return 0
-	local d f appimage name comm
-	local -a dirs=(
-		"$HOME/.local/share/applications"
-		"$HOME/.local/share/flatpak/exports/share/applications"
-	)
-	if [[ -z "${OMACAL_NO_SYSTEM:-}" ]]; then
-		dirs+=(
-			/usr/share/applications
-			/usr/local/share/applications
-			/var/lib/flatpak/exports/share/applications
-		)
-	fi
-	for d in "${dirs[@]}"; do
-		[[ -d "$d" ]] || continue
-		for f in "$d"/*omacal*.desktop "$d"/*OmaCal*.desktop "$d"/com.omacal.app.desktop; do
-			[[ -e "$f" ]] && return 0
-		done
-	done
-	for appimage in "$HOME/.local/bin"/omacal*.AppImage "$HOME/Applications"/omacal*.AppImage; do
-		[[ -x "$appimage" ]] && return 0
-	done
-	[[ -n "${OMACAL_NO_SYSTEM:-}" ]] && return 1
-	if command -v flatpak &>/dev/null && flatpak info com.omacal.app &>/dev/null; then
-		return 0
-	fi
-	for comm in /proc/[0-9]*/comm; do
-		[[ -r "$comm" ]] || continue
-		name=$(cat "$comm" 2>/dev/null) || continue
-		[[ "$name" == *omacal* || "$name" == *OmaCal* ]] && return 0
-	done
-	return 1
-}
+# omacal_installed lives in omacal.sh. The theme hook no longer gates writes
+# on it; doctor still uses it for the messages below.
 
 # Read-only health report. Exit 1 only when a real error was found.
 cmd_doctor() {
@@ -474,22 +442,28 @@ cmd_doctor() {
 		doctor_warn "~/.config/uwsm/env missing (run: hyprluggage update or stow)"
 	fi
 
-	# ── OmaCal theme (optional; only when omacal is installed) ───────────
-	# Same signals as install/themes/hooks/60-omacal.sh. An AppImage or
-	# Flatpak is often missing from PATH; the data dir still appears.
-	if omacal_installed; then
+	# ── OmaCal theme (optional; the path is armed even if undetected) ───
+	if declare -F omacal_installed >/dev/null; then
 		local om_link="$HOME/.local/state/omarchy/current/theme"
 		local om_store="$HOME/.local/state/hyprluggage/omacal-theme"
+		local om_name=""
 		if [[ -e "$HOME/.config/omarchy" ]]; then
 			doctor_warn "OmaCal: $HOME/.config/omarchy exists, so the OmaCal theme hook stays off (and OmaCal will try its Omarchy plugin)"
 		elif [[ -e "$HOME/.config/hyprluggage/omacal.off" ]]; then
 			doctor_ok "OmaCal theme sync is off (omacal.off)"
 		elif [[ -L "$om_link" && "$(readlink "$om_link")" == "$om_store" && -f "$om_store/colors.toml" ]]; then
-			doctor_ok "OmaCal theme: $(sed -n 's/^# Generated.* from theme: //p' "$om_store/colors.toml") (Settings > Appearance must be Follow the desktop)"
+			om_name=$(sed -n 's/^# Generated.* from theme: //p' "$om_store/colors.toml")
+			if ! omacal_installed; then
+				doctor_ok "OmaCal theme armed ($om_name; OmaCal not detected)"
+			elif [[ ! -f "$om_store/watcher-primed" ]] && omacal_running; then
+				doctor_warn "OmaCal theme: $om_name (run: hyprluggage reload to prime the watcher)"
+			else
+				doctor_ok "OmaCal theme: $om_name (Settings > Appearance must be Follow the desktop)"
+			fi
 		elif [[ -e "$om_link" || -L "$om_link" ]]; then
 			doctor_warn "OmaCal: $om_link is not hyprluggage's, left alone"
-		else
-			doctor_warn "OmaCal is installed but not themed yet (run: hyprluggage reload, then restart OmaCal once)"
+		elif omacal_installed; then
+			doctor_warn "OmaCal is installed but not themed yet (run: hyprluggage reload)"
 		fi
 	fi
 

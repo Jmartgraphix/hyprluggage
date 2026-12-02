@@ -29,8 +29,8 @@ use_theme() {
 	[[ "$1" == dynamic ]] && root="$root/baseline"
 	use_root "$root" "$1"
 }
-run() { # forced: pretend omacal is installed
-	HOME="$H" OMACAL_FORCE=1 CURRENT_LINK="$H/.config/hyprluggage/current" bash "$HOOK"
+run() { # isolated from a real OmaCal process on the machine running the test
+	HOME="$H" OMACAL_FORCE=1 OMACAL_PIDS="" CURRENT_LINK="$H/.config/hyprluggage/current" bash "$HOOK"
 }
 val() { sed -n "s/^$1 = \"\(.*\)\"\$/\1/p" "$STORE/colors.toml"; }
 nothing_created() { [[ ! -e "$H/.local/state/omarchy" && ! -e "$STORE" ]]; }
@@ -104,24 +104,24 @@ use_root "$T/nothing" nothing && run
 nothing_created || fail "no alacritty colors: something was created"
 ok "synthetic themes"
 
-# 5. guards: nothing is created or touched
+# 5. guards, including arm-before-launch (no binary, no data dir)
 reset_home
 use_theme gruvbox
-HOME="$H" OMACAL_NO_SYSTEM=1 CURRENT_LINK="$H/.config/hyprluggage/current" PATH="/usr/bin:/bin" bash "$HOOK"
-nothing_created || fail "omacal not installed: something was created"
-# A data dir means OmaCal has been launched, even with no binary on PATH.
-mkdir -p "$H/.local/share/com.omacal.app"
-HOME="$H" OMACAL_NO_SYSTEM=1 CURRENT_LINK="$H/.config/hyprluggage/current" PATH="/usr/bin:/bin" bash "$HOOK"
-[[ "$(val background)" == "#111313" ]] || fail "data dir was not treated as installed"
-rm -rf "$H/.local/state" "$H/.local/share/com.omacal.app"
-mkdir -p "$H/.config/omarchy"
-run
-nothing_created || fail "config dir omarchy exists: hook wrote state"
-rmdir "$H/.config/omarchy"
 touch "$H/.config/hyprluggage/omacal.off"
-run
+HOME="$H" OMACAL_NO_SYSTEM=1 OMACAL_PIDS="" CURRENT_LINK="$H/.config/hyprluggage/current" PATH="/usr/bin:/bin" bash "$HOOK"
 nothing_created || fail "omacal.off ignored"
 rm "$H/.config/hyprluggage/omacal.off"
+HOME="$H" OMACAL_NO_SYSTEM=1 OMACAL_PIDS="" CURRENT_LINK="$H/.config/hyprluggage/current" PATH="/usr/bin:/bin" bash "$HOOK"
+[[ -L "$LINK" && "$(readlink "$LINK")" == "$STORE" ]] || fail "arm: theme link is wrong"
+[[ -f "$STORE/colors.toml" && -f "$STORE/watcher-primed" ]] || fail "arm: colors or marker missing"
+[[ "$(val background)" == "#111313" ]] || fail "arm: background='$(val background)'"
+[[ ! -e "$H/.config/omarchy" ]] || fail "arm: created ~/.config/omarchy"
+ok "arm before launch"
+rm -rf "$H/.local/state"
+mkdir -p "$H/.config/omarchy"
+HOME="$H" OMACAL_NO_SYSTEM=1 OMACAL_PIDS="" CURRENT_LINK="$H/.config/hyprluggage/current" PATH="/usr/bin:/bin" bash "$HOOK"
+nothing_created || fail "config dir omarchy exists: hook wrote state"
+rmdir "$H/.config/omarchy"
 mkdir -p "$LINK"
 echo mine >"$LINK/colors.toml"
 run
@@ -131,6 +131,58 @@ ln -s "$T" "$LINK"
 run
 [[ "$(readlink "$LINK")" == "$T" ]] || fail "foreign theme symlink was replaced"
 ok "guards"
+
+# 6. restart once, and never without a Wayland session
+reset_home
+use_theme gruvbox
+log="$T/launch.log"
+: >"$log"
+cat >"$T/fake-omacal" <<'EOF'
+#!/bin/bash
+printf '%s\n' "$*" >> "$OMACAL_TEST_LOG"
+if [[ "${1:-}" == "--quit" && -n "${OMACAL_TEST_PID:-}" ]]; then
+	kill "$OMACAL_TEST_PID" 2>/dev/null || true
+fi
+exit 0
+EOF
+chmod +x "$T/fake-omacal"
+sleep 30 &
+spid=$!
+HOME="$H" OMACAL_NO_SYSTEM=1 OMACAL_PIDS="$spid" OMACAL_LAUNCHER="$T/fake-omacal" \
+	OMACAL_TEST_LOG="$log" OMACAL_TEST_PID="$spid" WAYLAND_DISPLAY=wayland-test \
+	CURRENT_LINK="$H/.config/hyprluggage/current" PATH="/usr/bin:/bin" bash "$HOOK"
+sleep 0.3
+[[ -f "$STORE/watcher-primed" ]] || fail "restart: marker missing"
+[[ "$(grep -c -- '--quit' "$log")" == 1 ]] || fail "restart: quit count $(grep -c -- '--quit' "$log" || true) log=$(cat "$log")"
+[[ "$(wc -l <"$log")" -ge 2 ]] || fail "restart: no relaunch ($(cat "$log"))"
+# path is present now: a second run must not quit or relaunch
+lines=$(wc -l <"$log")
+HOME="$H" OMACAL_NO_SYSTEM=1 OMACAL_PIDS="" OMACAL_LAUNCHER="$T/fake-omacal" \
+	OMACAL_TEST_LOG="$log" WAYLAND_DISPLAY=wayland-test \
+	CURRENT_LINK="$H/.config/hyprluggage/current" PATH="/usr/bin:/bin" bash "$HOOK"
+[[ "$(wc -l <"$log")" == "$lines" ]] || fail "restart: second run invoked the launcher"
+# marker kept, link removed, process not running: no relaunch
+rm -f "$LINK"
+HOME="$H" OMACAL_NO_SYSTEM=1 OMACAL_PIDS="" OMACAL_LAUNCHER="$T/fake-omacal" \
+	OMACAL_TEST_LOG="$log" WAYLAND_DISPLAY=wayland-test \
+	CURRENT_LINK="$H/.config/hyprluggage/current" PATH="/usr/bin:/bin" bash "$HOOK"
+[[ "$(wc -l <"$log")" == "$lines" ]] || fail "restart: marker did not suppress relaunch"
+ok "restart once"
+# no Wayland session: write the path, do not quit
+reset_home
+use_theme tokyo-night
+: >"$log"
+sleep 30 &
+spid=$!
+env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE \
+	HOME="$H" OMACAL_NO_SYSTEM=1 OMACAL_PIDS="$spid" OMACAL_LAUNCHER="$T/fake-omacal" \
+	OMACAL_TEST_LOG="$log" OMACAL_TEST_PID="$spid" \
+	CURRENT_LINK="$H/.config/hyprluggage/current" PATH="/usr/bin:/bin" bash "$HOOK"
+[[ -f "$STORE/watcher-primed" && -f "$STORE/colors.toml" ]] || fail "no-wayland: files missing"
+[[ ! -s "$log" ]] || fail "no-wayland: launcher was called ($(cat "$log"))"
+kill "$spid" 2>/dev/null || true
+wait "$spid" 2>/dev/null || true
+ok "no restart without wayland"
 
 if ((fails > 0)); then
 	echo "omacal theme test: $fails failure(s)" >&2

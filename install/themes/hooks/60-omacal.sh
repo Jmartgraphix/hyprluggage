@@ -1,76 +1,61 @@
 #!/bin/bash
 # Optional: give OmaCal (desktop calendar) the active theme's colors.
-# No-op unless omacal is installed. Static and dynamic themes both work,
-# because it reads files every theme already has (see the header notes).
+# Writes even when OmaCal is not detected, so the theme path exists before
+# the app's first launch. Static and dynamic themes both work, because it
+# reads files every theme already has.
 #
 # OmaCal has no theme setting. It reads an Omarchy-style colors.toml from
 # $HOME/.local/state/omarchy/current/theme (hard-coded, no XDG, no env var)
 # and watches the PARENT dir, so a change is only seen when the `theme`
-# entry itself is replaced. We keep the real file in our own state dir and
-# swap a symlink atomically. We never create ~/.config/omarchy: that one
-# path makes OmaCal run omarchy-plugin-enable and omarchy-shell.
+# entry itself is replaced. The watch target is chosen once, at process
+# start: if the path is missing then, live reload stays off until a real
+# quit. The first time we create the path while OmaCal is already running
+# in a Wayland session, we quit and relaunch it once.
+#
+# We keep the real file in our own state dir and swap a symlink atomically.
+# We never create ~/.config/omarchy: that one path makes OmaCal run
+# omarchy-plugin-enable and omarchy-shell.
 #
 # CURRENT_LINK and THEMES_DIR are exported by run_hooks in `hyprluggage`.
-# OMACAL_STATE_HOME / OMACAL_CONFIG_HOME exist for the tests only.
-# OMACAL_NO_SYSTEM=1 skips system paths and a running process (the tests).
+# OMACAL_STATE_HOME / OMACAL_CONFIG_HOME / OMACAL_NO_SYSTEM / OMACAL_PIDS /
+# OMACAL_LAUNCHER / OMACAL_QUIT_CMD / OMACAL_NO_UWSM exist for the tests.
+# OMACAL_FORCE is accepted and ignored (older tests set it).
 
 set -u
 
-# True when this user has OmaCal. The upstream installer puts a binary on
-# PATH, but an AppImage or Flatpak often does not: the app still creates
-# com.omacal.app's data dir on first launch, and that is enough.
-omacal_installed() {
-	command -v omacal &>/dev/null && return 0
-	[[ -x "$HOME/.local/bin/omacal" ]] && return 0
-	[[ -d "$HOME/.local/share/com.omacal.app" ]] && return 0
-	[[ -d "$HOME/.var/app/com.omacal.app" ]] && return 0
-	local d f appimage name comm
-	local -a dirs=(
-		"$HOME/.local/share/applications"
-		"$HOME/.local/share/flatpak/exports/share/applications"
-	)
-	if [[ -z "${OMACAL_NO_SYSTEM:-}" ]]; then
-		dirs+=(
-			/usr/share/applications
-			/usr/local/share/applications
-			/var/lib/flatpak/exports/share/applications
-		)
-	fi
-	for d in "${dirs[@]}"; do
-		[[ -d "$d" ]] || continue
-		for f in "$d"/*omacal*.desktop "$d"/*OmaCal*.desktop "$d"/com.omacal.app.desktop; do
-			[[ -e "$f" ]] && return 0
-		done
-	done
-	for appimage in "$HOME/.local/bin"/omacal*.AppImage "$HOME/Applications"/omacal*.AppImage; do
-		[[ -x "$appimage" ]] && return 0
-	done
-	[[ -n "${OMACAL_NO_SYSTEM:-}" ]] && return 1
-	if command -v flatpak &>/dev/null && flatpak info com.omacal.app &>/dev/null; then
-		return 0
-	fi
-	for comm in /proc/[0-9]*/comm; do
-		[[ -r "$comm" ]] || continue
-		name=$(cat "$comm" 2>/dev/null) || continue
-		[[ "$name" == *omacal* || "$name" == *OmaCal* ]] && return 0
-	done
-	return 1
-}
+# shellcheck disable=SC1091
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/omacal.sh"
 
+_link_was_default=0
+if [[ -z "${CURRENT_LINK:-}" ]]; then
+	_link_was_default=1
+fi
 CURRENT_LINK="${CURRENT_LINK:-$HOME/.config/hyprluggage/current}"
 state_home="${OMACAL_STATE_HOME:-$HOME/.local/state}"
 config_home="${OMACAL_CONFIG_HOME:-$HOME/.config}"
 
 [[ -e "$config_home/hyprluggage/omacal.off" ]] && exit 0
-if [[ -z "${OMACAL_FORCE:-}" ]]; then
-	omacal_installed || exit 0
-fi
 # A real Omarchy machine owns this path. Leave it alone.
 [[ -e "$config_home/omarchy" ]] && exit 0
 
 alacritty="$CURRENT_LINK/.config/alacritty/colors.toml"
 rofi="$CURRENT_LINK/.config/rofi/colors.rasi"
 hypr="$CURRENT_LINK/.config/hypr/theme/colors.lua"
+if [[ ! -f "$alacritty" && "$_link_was_default" == 1 ]]; then
+	themes_dir="${THEMES_DIR:-}"
+	if [[ -z "$themes_dir" && -x "$HOME/.config/hypr/scripts/hyprluggage-dir" ]]; then
+		themes_dir="$("$HOME/.config/hypr/scripts/hyprluggage-dir")/themes"
+	fi
+	if [[ -z "$themes_dir" ]]; then
+		themes_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../themes" && pwd)"
+	fi
+	if [[ -f "$themes_dir/octarine/.config/alacritty/colors.toml" ]]; then
+		CURRENT_LINK="$themes_dir/octarine"
+		alacritty="$CURRENT_LINK/.config/alacritty/colors.toml"
+		rofi="$CURRENT_LINK/.config/rofi/colors.rasi"
+		hypr="$CURRENT_LINK/.config/hypr/theme/colors.lua"
+	fi
+fi
 [[ -f "$alacritty" ]] || exit 0
 
 store="$state_home/hyprluggage/omacal-theme"
@@ -120,8 +105,17 @@ mkdir -p "$store" "$cur" || exit 0
 
 # Path squatting: if `theme` exists and is not our symlink, it belongs to
 # someone else (Omarchy, or the user). Do nothing.
+# A dangling symlink to our store, or no entry, is "missing": OmaCal's
+# watcher would not have started.
+path_missing=0
 if [[ -e "$link" || -L "$link" ]]; then
-	[[ -L "$link" && "$(readlink "$link")" == "$store" ]] || exit 0
+	if [[ -L "$link" && "$(readlink "$link")" == "$store" ]]; then
+		[[ -e "$link" ]] || path_missing=1
+	else
+		exit 0
+	fi
+else
+	path_missing=1
 fi
 
 unchanged=0
@@ -142,4 +136,17 @@ if ((unchanged == 0)) || [[ ! -L "$link" ]]; then
 		rm -f "$new"
 	fi
 fi
+
+# Later switches only swap the symlink. The one-time restart is for the
+# moment the path first appears.
+if ((path_missing == 0)); then
+	exit 0
+fi
+[[ -L "$link" && "$(readlink "$link")" == "$store" && -e "$link" ]] || exit 0
+
+marker="$store/watcher-primed"
+if [[ ! -f "$marker" && -n "${WAYLAND_DISPLAY:-}${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] && omacal_running; then
+	omacal_restart_running || true
+fi
+printf 'primed\n' >"$marker" || true
 exit 0
