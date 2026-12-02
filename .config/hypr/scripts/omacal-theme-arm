@@ -1,0 +1,13 @@
+#!/bin/bash
+# Arm OmaCal's theme path without running the other theme hooks.
+set -u
+dir="$("$HOME/.config/hypr/scripts/hyprluggage-dir")"
+hook="$dir/install/themes/hooks/60-omacal.sh"
+[[ -x "$hook" ]] || exit 0
+link="${CURRENT_LINK:-$HOME/.config/hyprluggage/current}"
+if [[ ! -e "$link" && ! -L "$link" && -f "$dir/themes/octarine/.config/alacritty/colors.toml" ]]; then
+	link="$dir/themes/octarine"
+fi
+export CURRENT_LINK="$link"
+export THEMES_DIR="${THEMES_DIR:-$dir/themes}"
+exec bash "$hook"

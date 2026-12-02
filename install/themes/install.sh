@@ -266,6 +266,16 @@ page_one() {
     spin "Final check" 0.25
     check_mark "All themes organized"
 
+    # Arm OmaCal's theme path. No graphical session and no OmaCal launch.
+    if [[ -x "$SCRIPT_DIR/hooks/60-omacal.sh" ]]; then
+        local om_link="$HYPRLUGGAGE_DIR/current"
+        if [[ ! -e "$om_link" && ! -L "$om_link" ]]; then
+            om_link="$THEMES_DIR/octarine"
+        fi
+        CURRENT_LINK="$om_link" THEMES_DIR="$THEMES_DIR" \
+            bash "$SCRIPT_DIR/hooks/60-omacal.sh" || true
+    fi
+
     # Transition
     echo
     echo
