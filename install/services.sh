@@ -392,9 +392,12 @@ link_session_unit() {
     local name="$1"
     local src="$SESSION_UNIT_SRC/$name"
     local dest="$SESSION_UNIT_DIR/$name"
+    local rel
     [[ -f "$src" ]] || return 0
     [[ "$src" -ef "$dest" ]] && return 0
-    ln -sfn "$src" "$dest"
+    # Absolute links are "not owned by stow" and abort the next update.
+    rel=$(realpath --relative-to="$(dirname "$dest")" -- "$src")
+    ln -sfn "$rel" "$dest"
 }
 
 if [[ -d "$SESSION_UNIT_SRC" ]]; then

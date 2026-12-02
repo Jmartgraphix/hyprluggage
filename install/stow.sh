@@ -53,6 +53,20 @@ mkdir -p "$HOME/Wallpapers"
 mkdir -p "$HOME/Scripts"      # For nvim dashboard "Browse scripts"
 mkdir -p "$HOME/Projects"     # For nvim dashboard "Projects"
 
+# True when a real directory already contains a symlink into this repo.
+# That is an unfolded stow tree plus local files (unit wants, wayvnc keys).
+# Moving the whole directory aside drops those files if stow later aborts.
+dir_links_into_repo() {
+    local dir="$1"
+    local link target
+    [[ -d "$dir" && ! -L "$dir" ]] || return 1
+    while IFS= read -r -d '' link; do
+        target=$(readlink -f "$link" 2>/dev/null || true)
+        [[ "$target" == "$DOTFILES/"* ]] && return 0
+    done < <(find -P "$dir" -type l -print0 2>/dev/null)
+    return 1
+}
+
 # Backup existing configs so stow creates clean directory symlinks
 backup_if_exists() {
     local source_dir="$DOTFILES/$1"
@@ -71,15 +85,39 @@ backup_if_exists() {
         [[ "$1/$name" == ".local/share/applications" ]] && continue
         local target="$target_dir/$name"
         [[ -e "$target" && ! -L "$target" ]] || continue
+        if [[ -d "$target" ]] && dir_links_into_repo "$target"; then
+            continue
+        fi
         mkdir -p "$BACKUP_DIR/$1"
         mv "$target" "$BACKUP_DIR/$1/$name"
         info "Backed up: $1/$name"
     done
 }
 
+# GNU Stow 2.4 treats every absolute symlink as unowned, even when it
+# already points at this tree, and then aborts the whole link step.
+# Rewrite a link only when its target is the package file of the same path.
+# Theme hooks and *.wants point elsewhere in the repo and stay as they are.
+relativize_stow_links() {
+    local root path target home_rel repo_rel rel
+    for root in "$HOME/.config" "$HOME/.local"; do
+        [[ -d "$root" ]] || continue
+        while IFS= read -r -d '' path; do
+            target=$(readlink "$path") || continue
+            [[ "$target" == "$DOTFILES/"* ]] || continue
+            home_rel="${path#"$HOME/"}"
+            repo_rel="${target#"$DOTFILES/"}"
+            [[ "$home_rel" == "$repo_rel" ]] || continue
+            rel=$(realpath --relative-to="$(dirname "$path")" -- "$target")
+            ln -sfn "$rel" "$path"
+        done < <(find -P "$root" \( -path "$HOME/.local/share/Steam" -o -path "$HOME/.local/share/Trash" \) -prune -o -type l -print0 2>/dev/null)
+    done
+}
+
 backup_if_exists ".config" "$HOME/.config"
 backup_if_exists ".local/share" "$HOME/.local/share"
 backup_if_exists ".local/bin" "$HOME/.local/bin"
+relativize_stow_links
 
 # Try stow with better error reporting
 stow_output=$(stow . 2>&1)

@@ -217,7 +217,8 @@ ensure_omacal_theme_unit() {
 	dest="$unit_dir/hyprluggage-omacal-theme.service"
 	mkdir -p "$unit_dir" || return 0
 	if [[ ! "$src" -ef "$dest" ]]; then
-		ln -sfn "$src" "$dest" || return 0
+		# Relative, so the next stow still owns the link.
+		ln -sfn "$(realpath --relative-to="$(dirname "$dest")" -- "$src")" "$dest" || return 0
 	fi
 	if systemctl --user daemon-reload &>/dev/null; then
 		systemctl --user enable hyprluggage-omacal-theme.service &>/dev/null || true
