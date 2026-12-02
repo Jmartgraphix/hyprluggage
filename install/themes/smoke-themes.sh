@@ -62,7 +62,9 @@ check_theme() {
 	for req in \
 		.config/hypr/theme/colors.lua \
 		.config/waybar/colors.css \
-		.config/mako/config; do
+		.config/mako/config \
+		.config/alacritty/colors.toml \
+		.config/rofi/colors.rasi; do
 		if [[ ! -f "$root/$req" ]]; then
 			fail "$name: missing $req"
 		fi

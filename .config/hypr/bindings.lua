@@ -30,7 +30,7 @@ hl.bind("SUPER + CTRL + F12", hl.dsp.exec_cmd("sh -c '/usr/bin/pkill sunshine; s
 hl.bind("SUPER + A", hl.dsp.exec_cmd(string.format("%s \"https://perplexity.ai\"", webapp)), { description = "Perplexity" })
 hl.bind("SUPER + SHIFT + A", hl.dsp.exec_cmd(string.format("%s \"https://chatgpt.com\"", webapp)), { description = "ChatGPT" })
 hl.bind("SUPER + CTRL + A", hl.dsp.exec_cmd(string.format("%s \"https://gemini.google.com\"", webapp)), { description = "Gemini" })
-hl.bind("ALT + C", hl.dsp.exec_cmd(string.format("%s \"https://calendar.google.com\"", webapp)), { description = "Calendar" })
+hl.bind("ALT + C", hl.dsp.exec_cmd(string.format("sh -c 'if command -v omacal >/dev/null; then exec uwsm app -- omacal; else exec %s \"https://calendar.google.com\"; fi'", webapp)), { description = "Calendar" })
 hl.bind("SUPER + G", hl.dsp.exec_cmd(string.format("%s \"https://github.com\"", webapp)), { description = "Github" })
 hl.bind("SUPER + SHIFT + G", hl.dsp.exec_cmd(string.format("%s \"https://mail.google.com/\"", webapp)), { description = "Gmail" })
 hl.bind("SUPER + Y", hl.dsp.exec_cmd(string.format("%s \"https://youtube.com/\"", webapp)), { description = "YouTube" })

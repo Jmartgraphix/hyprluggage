@@ -125,7 +125,8 @@
   "clock": {
     "format": "{:%I:%M %p}",
     "format-alt": "{:L%A %d %B}",
-    "tooltip": false
+    "tooltip": false,
+    "on-click-right": "sh -c 'command -v omacal >/dev/null && exec uwsm app -- omacal'"
   },
   "network": {
     "interface": "wlan*|en*|eth*|wwan*",

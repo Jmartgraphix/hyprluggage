@@ -367,6 +367,14 @@ update-cursor
 
 That asks for your password, replaces `/opt/cursor.AppImage`, and refreshes the desktop entry. Open it again with `Super+C`.
 
+### OmaCal theme (optional)
+
+If [OmaCal](https://github.com/x3me/omacal) is installed, Hyprluggage gives it the active theme's colors (static and dynamic) and updates it live on every switch and every new wallpaper. OmaCal has no theme setting, so Hyprluggage writes the Omarchy-style file OmaCal reads, at `~/.local/state/omarchy/current/theme`. It never creates `~/.config/omarchy`.
+
+One-time setup: run `hyprluggage reload`, then quit OmaCal from its tray icon and start it again (OmaCal only starts watching for theme changes if the file exists when it launches). In OmaCal, Settings > Appearance must be **Follow the desktop**; a pinned theme wins over the file.
+
+Turn it off: `touch ~/.config/hyprluggage/omacal.off`. `hyprluggage doctor` shows the state. If you ever install Omarchy itself, Hyprluggage leaves its theme path alone.
+
 ### Making a theme with Aether
 
 Aether is installed with Hyprluggage. Open it, build a palette from a wallpaper, and press **Apply**. Hyprluggage saves that as a theme named `<name> (aether)` and switches to it. Applying the same theme again replaces it, so later tweaks show up.

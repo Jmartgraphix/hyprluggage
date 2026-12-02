@@ -86,6 +86,7 @@ nuke_everything() {
     echo "    - Hyprluggage config ($HYPRLUGGAGE_DIR)"
     echo "    - Legacy theme file (~/.current-theme)"
     echo "    - Pywal cache symlink"
+    echo "    - OmaCal theme link (if hyprluggage made it)"
     echo
     
     confirm "Continue?" || return 0
@@ -101,6 +102,19 @@ nuke_everything() {
     [[ -L "$HOME/.cache/wal/colors.json" ]] && rm -f "$HOME/.cache/wal/colors.json" && ok "Pywal symlink"
     if [[ -L "$HOME/.config/aether/custom/hyprluggage" || -d "$HOME/.config/aether/custom/hyprluggage" ]]; then
         rm -rf "$HOME/.config/aether/custom/hyprluggage" && ok "Aether apply hook"
+    fi
+    # OmaCal theme link: only if it is ours. rmdir never removes anything non-empty.
+    om_store="$HOME/.local/state/hyprluggage/omacal-theme"
+    om_link="$HOME/.local/state/omarchy/current/theme"
+    if [[ -L "$om_link" && "$(readlink "$om_link")" == "$om_store" ]]; then
+        rm -f "$om_link"
+        rmdir "$HOME/.local/state/omarchy/current" "$HOME/.local/state/omarchy" 2>/dev/null || true
+        ok "OmaCal theme link"
+    fi
+    if [[ -d "$om_store" ]]; then
+        rm -rf "$om_store"
+        rmdir "$HOME/.local/state/hyprluggage" 2>/dev/null || true
+        ok "OmaCal theme file"
     fi
 
     echo
