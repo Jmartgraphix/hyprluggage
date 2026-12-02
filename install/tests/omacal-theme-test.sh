@@ -107,8 +107,13 @@ ok "synthetic themes"
 # 5. guards: nothing is created or touched
 reset_home
 use_theme gruvbox
-HOME="$H" CURRENT_LINK="$H/.config/hyprluggage/current" PATH="/usr/bin:/bin" bash "$HOOK"
+HOME="$H" OMACAL_NO_SYSTEM=1 CURRENT_LINK="$H/.config/hyprluggage/current" PATH="/usr/bin:/bin" bash "$HOOK"
 nothing_created || fail "omacal not installed: something was created"
+# A data dir means OmaCal has been launched, even with no binary on PATH.
+mkdir -p "$H/.local/share/com.omacal.app"
+HOME="$H" OMACAL_NO_SYSTEM=1 CURRENT_LINK="$H/.config/hyprluggage/current" PATH="/usr/bin:/bin" bash "$HOOK"
+[[ "$(val background)" == "#111313" ]] || fail "data dir was not treated as installed"
+rm -rf "$H/.local/state" "$H/.local/share/com.omacal.app"
 mkdir -p "$H/.config/omarchy"
 run
 nothing_created || fail "config dir omarchy exists: hook wrote state"

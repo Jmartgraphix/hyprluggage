@@ -12,8 +12,50 @@
 #
 # CURRENT_LINK and THEMES_DIR are exported by run_hooks in `hyprluggage`.
 # OMACAL_STATE_HOME / OMACAL_CONFIG_HOME exist for the tests only.
+# OMACAL_NO_SYSTEM=1 skips system paths and a running process (the tests).
 
 set -u
+
+# True when this user has OmaCal. The upstream installer puts a binary on
+# PATH, but an AppImage or Flatpak often does not: the app still creates
+# com.omacal.app's data dir on first launch, and that is enough.
+omacal_installed() {
+	command -v omacal &>/dev/null && return 0
+	[[ -x "$HOME/.local/bin/omacal" ]] && return 0
+	[[ -d "$HOME/.local/share/com.omacal.app" ]] && return 0
+	[[ -d "$HOME/.var/app/com.omacal.app" ]] && return 0
+	local d f appimage name comm
+	local -a dirs=(
+		"$HOME/.local/share/applications"
+		"$HOME/.local/share/flatpak/exports/share/applications"
+	)
+	if [[ -z "${OMACAL_NO_SYSTEM:-}" ]]; then
+		dirs+=(
+			/usr/share/applications
+			/usr/local/share/applications
+			/var/lib/flatpak/exports/share/applications
+		)
+	fi
+	for d in "${dirs[@]}"; do
+		[[ -d "$d" ]] || continue
+		for f in "$d"/*omacal*.desktop "$d"/*OmaCal*.desktop "$d"/com.omacal.app.desktop; do
+			[[ -e "$f" ]] && return 0
+		done
+	done
+	for appimage in "$HOME/.local/bin"/omacal*.AppImage "$HOME/Applications"/omacal*.AppImage; do
+		[[ -x "$appimage" ]] && return 0
+	done
+	[[ -n "${OMACAL_NO_SYSTEM:-}" ]] && return 1
+	if command -v flatpak &>/dev/null && flatpak info com.omacal.app &>/dev/null; then
+		return 0
+	fi
+	for comm in /proc/[0-9]*/comm; do
+		[[ -r "$comm" ]] || continue
+		name=$(cat "$comm" 2>/dev/null) || continue
+		[[ "$name" == *omacal* || "$name" == *OmaCal* ]] && return 0
+	done
+	return 1
+}
 
 CURRENT_LINK="${CURRENT_LINK:-$HOME/.config/hyprluggage/current}"
 state_home="${OMACAL_STATE_HOME:-$HOME/.local/state}"
@@ -21,7 +63,7 @@ config_home="${OMACAL_CONFIG_HOME:-$HOME/.config}"
 
 [[ -e "$config_home/hyprluggage/omacal.off" ]] && exit 0
 if [[ -z "${OMACAL_FORCE:-}" ]]; then
-	command -v omacal &>/dev/null || [[ -x "$HOME/.local/bin/omacal" ]] || exit 0
+	omacal_installed || exit 0
 fi
 # A real Omarchy machine owns this path. Leave it alone.
 [[ -e "$config_home/omarchy" ]] && exit 0

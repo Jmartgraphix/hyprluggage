@@ -339,6 +339,45 @@ cmd_import() {
 	"$SCRIPT_DIR/hyprluggage-import/import.sh" "$@"
 }
 
+# Keep in step with omacal_installed in install/themes/hooks/60-omacal.sh.
+omacal_installed() {
+	command -v omacal &>/dev/null && return 0
+	[[ -x "$HOME/.local/bin/omacal" ]] && return 0
+	[[ -d "$HOME/.local/share/com.omacal.app" ]] && return 0
+	[[ -d "$HOME/.var/app/com.omacal.app" ]] && return 0
+	local d f appimage name comm
+	local -a dirs=(
+		"$HOME/.local/share/applications"
+		"$HOME/.local/share/flatpak/exports/share/applications"
+	)
+	if [[ -z "${OMACAL_NO_SYSTEM:-}" ]]; then
+		dirs+=(
+			/usr/share/applications
+			/usr/local/share/applications
+			/var/lib/flatpak/exports/share/applications
+		)
+	fi
+	for d in "${dirs[@]}"; do
+		[[ -d "$d" ]] || continue
+		for f in "$d"/*omacal*.desktop "$d"/*OmaCal*.desktop "$d"/com.omacal.app.desktop; do
+			[[ -e "$f" ]] && return 0
+		done
+	done
+	for appimage in "$HOME/.local/bin"/omacal*.AppImage "$HOME/Applications"/omacal*.AppImage; do
+		[[ -x "$appimage" ]] && return 0
+	done
+	[[ -n "${OMACAL_NO_SYSTEM:-}" ]] && return 1
+	if command -v flatpak &>/dev/null && flatpak info com.omacal.app &>/dev/null; then
+		return 0
+	fi
+	for comm in /proc/[0-9]*/comm; do
+		[[ -r "$comm" ]] || continue
+		name=$(cat "$comm" 2>/dev/null) || continue
+		[[ "$name" == *omacal* || "$name" == *OmaCal* ]] && return 0
+	done
+	return 1
+}
+
 # Read-only health report. Exit 1 only when a real error was found.
 cmd_doctor() {
 	local doctor_errors=0
@@ -436,7 +475,9 @@ cmd_doctor() {
 	fi
 
 	# ── OmaCal theme (optional; only when omacal is installed) ───────────
-	if command -v omacal &>/dev/null || [[ -x "$HOME/.local/bin/omacal" ]]; then
+	# Same signals as install/themes/hooks/60-omacal.sh. An AppImage or
+	# Flatpak is often missing from PATH; the data dir still appears.
+	if omacal_installed; then
 		local om_link="$HOME/.local/state/omarchy/current/theme"
 		local om_store="$HOME/.local/state/hyprluggage/omacal-theme"
 		if [[ -e "$HOME/.config/omarchy" ]]; then
