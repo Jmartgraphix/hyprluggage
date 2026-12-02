@@ -7,6 +7,9 @@ Before=xdg-desktop-autostart.target
 
 [Service]
 Type=oneshot
+# The first arm may quit and relaunch OmaCal. Default KillMode would
+# stop that new process when this oneshot exits.
+KillMode=process
 ExecStart=%h/.config/hypr/scripts/omacal-theme-arm
 
 [Install]
