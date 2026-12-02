@@ -435,6 +435,23 @@ cmd_doctor() {
 		doctor_warn "~/.config/uwsm/env missing (run: hyprluggage update or stow)"
 	fi
 
+	# ── OmaCal theme (optional; only when omacal is installed) ───────────
+	if command -v omacal &>/dev/null || [[ -x "$HOME/.local/bin/omacal" ]]; then
+		local om_link="$HOME/.local/state/omarchy/current/theme"
+		local om_store="$HOME/.local/state/hyprluggage/omacal-theme"
+		if [[ -e "$HOME/.config/omarchy" ]]; then
+			doctor_warn "OmaCal: $HOME/.config/omarchy exists, so the OmaCal theme hook stays off (and OmaCal will try its Omarchy plugin)"
+		elif [[ -e "$HOME/.config/hyprluggage/omacal.off" ]]; then
+			doctor_ok "OmaCal theme sync is off (omacal.off)"
+		elif [[ -L "$om_link" && "$(readlink "$om_link")" == "$om_store" && -f "$om_store/colors.toml" ]]; then
+			doctor_ok "OmaCal theme: $(sed -n 's/^# Generated.* from theme: //p' "$om_store/colors.toml") (Settings > Appearance must be Follow the desktop)"
+		elif [[ -e "$om_link" || -L "$om_link" ]]; then
+			doctor_warn "OmaCal: $om_link is not hyprluggage's, left alone"
+		else
+			doctor_warn "OmaCal is installed but not themed yet (run: hyprluggage reload, then restart OmaCal once)"
+		fi
+	fi
+
 	# ── State stubs ──────────────────────────────────────────────────────
 	if [[ -f "$state_dir/profile" ]]; then
 		profile=$(tr -d '[:space:]' <"$state_dir/profile")
