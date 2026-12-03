@@ -377,7 +377,7 @@ hyprluggage appimage list
 hyprluggage appimage remove someapp
 ```
 
-The file moves to `~/Applications`, `~/.local/bin/<name>` points at it, and Super+Space lists the desktop entry. AppImages need FUSE2. If it is missing, the helper warns and still installs the link:
+The file moves to `~/Applications`, `~/.local/bin/<name>` points at it, and Super+Space lists the desktop entry. A successful install or remove prints an `[OK]` line with the paths it changed. AppImages need FUSE2. If it is missing, the helper warns and still installs the link:
 
 ```bash
 sudo pacman -S --needed fuse2

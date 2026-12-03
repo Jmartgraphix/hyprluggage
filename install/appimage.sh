@@ -20,6 +20,24 @@ _appimage_err() {
 	fi
 }
 
+_appimage_ok() {
+	if declare -F ok >/dev/null; then
+		ok "$1"
+	else
+		printf '[OK] %s\n' "$1"
+	fi
+}
+
+_appimage_paths() {
+	local name="$1" payload="$2" extra="${3:-}"
+	printf '  AppImage: %s\n' "$payload"
+	printf '  Command:  %s\n' "$HOME/.local/bin/$name"
+	printf '  Desktop:  %s\n' "$HOME/.local/share/applications/$name.desktop"
+	if [[ -n "$extra" ]]; then
+		printf '  %s\n' "$extra"
+	fi
+}
+
 # omacal_6.12.0_amd64.AppImage -> omacal
 appimage_default_name() {
 	local base="$1" lower token
@@ -105,7 +123,7 @@ appimage_copy_icons() {
 
 appimage_try_icon() {
 	local bin="$1" name="$2" tmp
-	tmp=$(mktemp -d /tmp/v342-appimage-XXXXXX)
+	tmp=$(mktemp -d /tmp/appimage-feedback-extract-XXXXXX)
 	if (
 		cd "$tmp" && "$bin" --appimage-extract >/dev/null 2>&1
 	); then
@@ -161,6 +179,15 @@ appimage_install() {
 	dest="$HOME/Applications/$base"
 	link="$HOME/.local/bin/$name"
 	src_real=$(readlink -f "$src")
+	current=""
+	if [[ -L "$link" ]]; then
+		current=$(readlink -f "$link" 2>/dev/null || true)
+	fi
+	if [[ -n "$current" && "$current" == "$src_real" && "$current" == "$HOME/Applications/"* ]]; then
+		_appimage_ok "Already installed $name"
+		_appimage_paths "$name" "$current"
+		return 0
+	fi
 	if [[ -e "$link" || -L "$link" ]]; then
 		current=""
 		if [[ -L "$link" ]]; then
@@ -185,10 +212,12 @@ appimage_install() {
 	appimage_write_desktop "$name"
 	appimage_refresh_menus
 	appimage_warn_fuse2
+	_appimage_ok "Installed $name"
+	_appimage_paths "$name" "$dest"
 }
 
 appimage_remove() {
-	local name="${1:-}" link target record icon file
+	local name="${1:-}" link target record icon file removed=0
 	if ! appimage_valid_name "$name"; then
 		_appimage_err "usage: hyprluggage appimage remove <name>"
 		return 1
@@ -200,12 +229,14 @@ appimage_remove() {
 		"$HOME/Applications"/*)
 			rm -f "$link"
 			rm -f "$target"
+			removed=1
 			;;
 		esac
 	fi
 	file="$HOME/.local/share/applications/$name.desktop"
 	if [[ -f "$file" ]] && grep -q 'Installed with hyprluggage appimage' "$file"; then
 		rm -f "$file"
+		removed=1
 	fi
 	record=$(appimage_record "$name")
 	if [[ -f "$record" ]]; then
@@ -213,19 +244,30 @@ appimage_remove() {
 			[[ "$icon" == "$HOME/.local/share/icons/hicolor/"* ]] && rm -f "$icon"
 		done <"$record"
 		rm -f "$record"
+		removed=1
 	fi
 	appimage_refresh_menus
+	if [[ "$removed" -eq 1 ]]; then
+		_appimage_ok "Removed $name"
+	else
+		_appimage_warn "$name is not installed with hyprluggage appimage"
+	fi
 }
 
 appimage_list() {
-	local link target
-	[[ -d "$HOME/.local/bin" ]] || return 0
-	for link in "$HOME/.local/bin"/*; do
-		[[ -L "$link" ]] || continue
-		target=$(readlink -f "$link" 2>/dev/null || true)
-		[[ "$target" == "$HOME/Applications/"* ]] || continue
-		printf '%s %s\n' "$(basename -- "$link")" "$target"
-	done
+	local link target found=0
+	if [[ -d "$HOME/.local/bin" ]]; then
+		for link in "$HOME/.local/bin"/*; do
+			[[ -L "$link" ]] || continue
+			target=$(readlink -f "$link" 2>/dev/null || true)
+			[[ "$target" == "$HOME/Applications/"* ]] || continue
+			printf '%s %s\n' "$(basename -- "$link")" "$target"
+			found=1
+		done
+	fi
+	if [[ "$found" -eq 0 ]]; then
+		printf 'No user AppImages installed.\n' >&2
+	fi
 }
 
 cmd_appimage() {
