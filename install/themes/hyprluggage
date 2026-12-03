@@ -470,6 +470,15 @@ cmd_doctor() {
 		elif omacal_installed; then
 			doctor_warn "OmaCal is installed but not themed yet (run: hyprluggage reload)"
 		fi
+		if ! command -v omacal >/dev/null && [[ ! -x "$HOME/.local/bin/omacal" ]]; then
+			local om_appimage
+			for om_appimage in "$HOME/Downloads"/omacal*.AppImage "$HOME/Applications"/omacal*.AppImage; do
+				if [[ -f "$om_appimage" ]]; then
+					doctor_warn "OmaCal AppImage found ($om_appimage). Run: hyprluggage appimage install \"$om_appimage\" omacal"
+					break
+				fi
+			done
+		fi
 	fi
 
 	# ── State stubs ──────────────────────────────────────────────────────
@@ -1110,6 +1119,11 @@ Commands:
   reload             Re-apply current theme
   fix                Fix broken symlinks
   doctor             Health report (read-only)
+  appimage install <file> [name]
+                     Install a user AppImage into ~/Applications
+  appimage list      List AppImages installed that way
+  appimage remove <name>
+                     Remove one installed AppImage
   monitors save|path Save or show host-local monitor layout
   host [envs|monitors]
                      Host overlays map (scale, layout, audio)
@@ -1194,6 +1208,12 @@ tui) exec "$SCRIPT_DIR/hyprluggage-tui" ;;
 reload) cmd_reload ;;
 fix) cmd_fix ;;
 doctor) cmd_doctor ;;
+appimage)
+	shift
+	# shellcheck disable=SC1091
+	source "$DOTFILES/install/appimage.sh"
+	cmd_appimage "$@"
+	;;
 monitors)
 	shift
 	cmd_monitors "$@"

@@ -119,3 +119,11 @@ jobs:
         run: bash install/tests/omacal-theme-test.sh
       - name: Run launcher test
         run: bash install/tests/omacal-open-test.sh
+
+  appimage-helper:
+    name: appimage helper
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run helper test
+        run: bash install/tests/appimage-helper-test.sh

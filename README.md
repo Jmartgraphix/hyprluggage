@@ -367,9 +367,33 @@ update-cursor
 
 That asks for your password, replaces `/opt/cursor.AppImage`, and refreshes the desktop entry. Open it again with `Super+C`.
 
+### User AppImages
+
+Hyprluggage installs a user AppImage itself. AppImageLauncher is not part of the setup.
+
+```bash
+hyprluggage appimage install ~/Downloads/SomeApp_1.0.AppImage
+hyprluggage appimage list
+hyprluggage appimage remove someapp
+```
+
+The file moves to `~/Applications`, `~/.local/bin/<name>` points at it, and Super+Space lists the desktop entry. AppImages need FUSE2. If it is missing, the helper warns and still installs the link:
+
+```bash
+sudo pacman -S --needed fuse2
+```
+
+[OmaCal](https://github.com/x3me/omacal)'s own installer is also fine. It already drops `~/.local/bin/omacal`:
+
+```bash
+curl -fsSL https://omacal.app/install.sh | sh
+```
+
+Start on login may still run an old `~/Downloads` path. Open OmaCal from the new command and toggle Start on login, or edit `Exec=` in `~/.config/autostart/omacal.desktop`. Hyprluggage leaves that file to OmaCal.
+
 ### OmaCal theme (optional)
 
-If [OmaCal](https://github.com/x3me/omacal) is installed, Hyprluggage gives it the active theme's colors (static and dynamic) and updates it live on every switch and every new wallpaper. OmaCal has no theme setting, so Hyprluggage writes the Omarchy-style file OmaCal reads, at `~/.local/state/omarchy/current/theme`, before OmaCal starts. It never creates `~/.config/omarchy`.
+Hyprluggage gives [OmaCal](https://github.com/x3me/omacal) the active theme's colors (static and dynamic) and updates them on every switch and every new wallpaper. The theme path is armed even when OmaCal is not detected. OmaCal has no theme setting, so Hyprluggage writes the Omarchy-style file OmaCal reads, at `~/.local/state/omarchy/current/theme`, before OmaCal starts. It never creates `~/.config/omarchy`.
 
 In OmaCal, Settings > Appearance must be **Follow the desktop**; a pinned theme wins over the file.
 
@@ -399,6 +423,7 @@ Remove an Aether theme like any other: open the TUI with `Super + I` and choose 
 | `Super + D` | Discord |
 | `Super + O` | Obsidian |
 | `Super + C` | Cursor |
+| `Alt + C` | Calendar (OmaCal) |
 | `Super + Alt + C` | Calculator (hyprmath) |
 | `Super + /` | Bitwarden |
 | `Super + Shift + C` | Cava |
