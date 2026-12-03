@@ -44,8 +44,10 @@ reclaim_root_owned "$HOME/.local/share/applications" -R
 reclaim_root_owned "$HOME/.cursor" -R
 reclaim_root_owned "$HOME/.config"
 
-# Prevent stow from symlinking ~/.config itself
-mkdir -p "$HOME/.config" "$HOME/.local/share" "$HOME/.local/bin"
+# Prevent stow from symlinking ~/.config itself.
+# environment.d must stay a real directory so a user's other drop-ins
+# sit beside 10-hyprluggage-path.conf instead of being replaced by one symlink.
+mkdir -p "$HOME/.config" "$HOME/.config/environment.d" "$HOME/.local/share" "$HOME/.local/bin"
 
 # Create directories needed by scripts
 mkdir -p "$HOME/Pictures/Screenshots"
@@ -83,6 +85,8 @@ backup_if_exists() {
         # into the live directory. Moving it throws away launchers and is
         # what aborted a new VM install when the directory was root-owned.
         [[ "$1/$name" == ".local/share/applications" ]] && continue
+        # Same reason: the user's own environment.d files are not ours to move.
+        [[ "$1/$name" == ".config/environment.d" ]] && continue
         local target="$target_dir/$name"
         [[ -e "$target" && ! -L "$target" ]] || continue
         if [[ -d "$target" ]] && dir_links_into_repo "$target"; then

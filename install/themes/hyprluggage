@@ -401,7 +401,7 @@ cmd_doctor() {
 
 	# ── nmwire ───────────────────────────────────────────────────────────
 	# Waybar's network click and the launcher both use the bare name.
-	local nmwire_link nmwire_path user_env path_line
+	local nmwire_link nmwire_path user_env path_line path_dropin path_dropin_ok
 	nmwire_link="${XDG_BIN_HOME:-$HOME/.local/bin}/nmwire"
 	if command -v nmwire &>/dev/null; then
 		nmwire_path=$(command -v nmwire)
@@ -411,18 +411,23 @@ cmd_doctor() {
 	else
 		doctor_err "nmwire missing (Waybar network click)"
 	fi
-	# PATH only matters while the pinned link is what provides nmwire.
-	# Outside a graphical session the user manager has not imported it yet.
-	if [[ -e "$nmwire_link" ]]; then
-		if ! command -v pacman &>/dev/null || ! { pacman -Qq nmwire &>/dev/null || pacman -Qq nmwire-git &>/dev/null; }; then
-			if command -v systemctl &>/dev/null; then
-				user_env=$(systemctl --user show-environment 2>/dev/null || true)
-				if [[ -n "$user_env" ]] && grep -Eq '^(WAYLAND_DISPLAY|HYPRLAND_INSTANCE_SIGNATURE)=' <<<"$user_env"; then
-					path_line=$(grep '^PATH=' <<<"$user_env" || true)
-					if [[ "$path_line" != *"$HOME/.local/bin"* ]]; then
-						doctor_warn "systemd user PATH lacks ~/.local/bin. This login: systemctl --user set-environment PATH=\"\$(systemctl --user show-environment | sed -n 's/^PATH=//p'):\$HOME/.local/bin\" && systemctl --user restart waybar. Log in again for a lasting fix."
-					fi
-				fi
+	# User services read environment.d before they start. uwsm/env does not
+	# reach them, and import-environment in autostart races Waybar.
+	path_dropin="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d/10-hyprluggage-path.conf"
+	path_dropin_ok=0
+	if [[ -f "$path_dropin" ]] && grep -Eq '^[[:space:]]*PATH=.*(\$\{PATH\}|\$PATH).*(\$\{HOME\}|\$HOME)/\.local/bin' "$path_dropin"; then
+		path_dropin_ok=1
+	else
+		doctor_warn "systemd user PATH drop-in missing (run: hyprluggage update or stow)"
+	fi
+	if command -v systemctl &>/dev/null; then
+		user_env=$(systemctl --user show-environment 2>/dev/null || true)
+		path_line=$(grep '^PATH=' <<<"$user_env" || true)
+		if [[ "$path_dropin_ok" -eq 1 && "$path_line" == *"$HOME/.local/bin"* ]]; then
+			doctor_ok "systemd user PATH includes ~/.local/bin"
+		elif [[ -n "$user_env" ]] && grep -Eq '^(WAYLAND_DISPLAY|HYPRLAND_INSTANCE_SIGNATURE)=' <<<"$user_env"; then
+			if [[ "$path_line" != *"$HOME/.local/bin"* ]]; then
+				doctor_warn "systemd user PATH lacks ~/.local/bin. This login: systemctl --user daemon-reload && systemctl --user set-environment PATH=\"\$(systemctl --user show-environment | sed -n 's/^PATH=//p'):\$HOME/.local/bin\" && systemctl --user restart waybar. The lasting fix is ~/.config/environment.d/10-hyprluggage-path.conf, then a new login or a Waybar restart after daemon-reload."
 			fi
 		fi
 	fi
