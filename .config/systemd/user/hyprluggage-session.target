@@ -1,6 +1,6 @@
 [Unit]
 Description=Hyprluggage graphical session daemons
-Documentation=file:%h/hyprluggage/README.md
+Documentation=https://github.com/Jmartgraphix/hyprluggage
 PartOf=graphical-session.target
 After=graphical-session.target
 # Distro units (waybar/mako/cliphist) + hyprluggage-shipped units below.

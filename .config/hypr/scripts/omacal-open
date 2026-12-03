@@ -1,0 +1,41 @@
+#!/bin/bash
+# Open OmaCal. --fallback opens Google Calendar when OmaCal is not installed.
+# The clock right-click omits --fallback and exits quietly.
+set -u
+
+fallback=0
+for arg in "$@"; do
+	case "$arg" in
+	--fallback) fallback=1 ;;
+	*) ;;
+	esac
+done
+
+dir=""
+helper="$HOME/.config/hypr/scripts/hyprluggage-dir"
+if [[ -x "$helper" ]]; then
+	dir="$("$helper" 2>/dev/null || true)"
+fi
+
+cmd=""
+if [[ -n "$dir" && -f "$dir/install/themes/omacal.sh" ]]; then
+	# shellcheck disable=SC1091
+	source "$dir/install/themes/omacal.sh"
+	if declare -F omacal_launch_cmd >/dev/null; then
+		cmd=$(omacal_launch_cmd) || true
+	fi
+fi
+
+if [[ -n "$cmd" ]]; then
+	# Same split as omacal_restart_running: uwsm around a shell so a
+	# Flatpak or gtk-launch string stays intact. OMACAL_NO_UWSM is the test stub.
+	if [[ -z "${OMACAL_NO_UWSM:-}" ]] && command -v uwsm >/dev/null; then
+		exec uwsm app -- bash -c "$cmd"
+	fi
+	exec bash -c "$cmd"
+fi
+
+if [[ "$fallback" -eq 1 ]]; then
+	exec "$HOME/.config/hypr/scripts/launch-webapp" "https://calendar.google.com"
+fi
+exit 0
