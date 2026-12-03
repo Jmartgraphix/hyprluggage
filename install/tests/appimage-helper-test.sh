@@ -220,6 +220,9 @@ if command -v fish >/dev/null; then
 	rm -rf "$fake"
 	mkdir -p "$fake/Downloads/sub"
 	touch "$fake/Downloads/CurseForge-1.0.AppImage" "$fake/Downloads/widget.appimage" "$fake/Downloads/notes.txt"
+	# Fish must see $HOME and the leading ~/. Bash would expand both
+	# before fish runs, and the completion text would no longer match.
+	# shellcheck disable=SC2016,SC2088
 	fish_out=$(
 		HYPRLUGGAGE_COMPLETIONS="$COMPLETION" HOME="$fake" fish --no-config -c '
 			source $HYPRLUGGAGE_COMPLETIONS
@@ -243,11 +246,16 @@ if command -v fish >/dev/null; then
 	absolute=${fish_out#*$'=== absolute ==='}; absolute=${absolute%%$'=== top ==='*}
 	top=${fish_out#*$'=== top ==='}; top=${top%%$'=== actions ==='*}
 	actions=${fish_out#*$'=== actions ==='}
-	printf '%s' "$slash" | grep -q '~/Downloads/CurseForge-1.0.AppImage' || fail "tilde slash missed CurseForge: $slash"
-	printf '%s' "$slash" | grep -q '~/Downloads/widget.appimage' || fail "tilde slash missed widget: $slash"
+	# The completion keeps a literal ~/ prefix. These patterns match that text.
+	# shellcheck disable=SC2088
+	want_curse='~/Downloads/CurseForge-1.0.AppImage'
+	# shellcheck disable=SC2088
+	want_widget='~/Downloads/widget.appimage'
+	printf '%s' "$slash" | grep -F -q "$want_curse" || fail "tilde slash missed CurseForge: $slash"
+	printf '%s' "$slash" | grep -F -q "$want_widget" || fail "tilde slash missed widget: $slash"
 	printf '%s' "$slash" | grep -q 'notes.txt' && fail "tilde slash offered notes.txt"
-	printf '%s' "$curse" | grep -q '~/Downloads/CurseForge-1.0.AppImage' || fail "tilde prefix missed CurseForge: $curse"
-	printf '%s' "$update" | grep -q '~/Downloads/CurseForge-1.0.AppImage' || fail "update tilde missed CurseForge: $update"
+	printf '%s' "$curse" | grep -F -q "$want_curse" || fail "tilde prefix missed CurseForge: $curse"
+	printf '%s' "$update" | grep -F -q "$want_curse" || fail "update tilde missed CurseForge: $update"
 	printf '%s' "$absolute" | grep -q "$fake/Downloads/CurseForge-1.0.AppImage" || fail "absolute slash missed CurseForge: $absolute"
 	printf '%s' "$absolute" | grep -q 'notes.txt' && fail "absolute slash offered notes.txt"
 	printf '%s' "$top" | grep -q 'AppImage' && fail "top-level update offered an AppImage: $top"
