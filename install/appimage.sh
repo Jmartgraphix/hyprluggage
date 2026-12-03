@@ -1,5 +1,5 @@
 #!/bin/bash
-# hyprluggage appimage install|remove|list
+# hyprluggage appimage install|remove|list|update
 # User AppImages, no root. Sourced by install/themes/hyprluggage and
 # runnable on its own so the tests can skip the rest of the CLI.
 # APPIMAGE_FUSE2=missing|present overrides the FUSE2 probe (tests).
@@ -17,6 +17,24 @@ _appimage_err() {
 		err "$*"
 	else
 		printf 'error: %s\n' "$*" >&2
+	fi
+}
+
+_appimage_ok() {
+	if declare -F ok >/dev/null; then
+		ok "$1"
+	else
+		printf '[OK] %s\n' "$1"
+	fi
+}
+
+_appimage_paths() {
+	local name="$1" payload="$2" extra="${3:-}"
+	printf '  AppImage: %s\n' "$payload"
+	printf '  Command:  %s\n' "$HOME/.local/bin/$name"
+	printf '  Desktop:  %s\n' "$HOME/.local/share/applications/$name.desktop"
+	if [[ -n "$extra" ]]; then
+		printf '  %s\n' "$extra"
 	fi
 }
 
@@ -105,7 +123,7 @@ appimage_copy_icons() {
 
 appimage_try_icon() {
 	local bin="$1" name="$2" tmp
-	tmp=$(mktemp -d /tmp/v342-appimage-XXXXXX)
+	tmp=$(mktemp -d /tmp/appimage-feedback-extract-XXXXXX)
 	if (
 		cd "$tmp" && "$bin" --appimage-extract >/dev/null 2>&1
 	); then
@@ -120,6 +138,7 @@ appimage_write_desktop() {
 	local name="$1" title categories file
 	title="${name^}"
 	file="$HOME/.local/share/applications/$name.desktop"
+	mkdir -p "$(dirname "$file")"
 	if [[ "$name" == omacal ]]; then
 		categories="Office;Calendar;"
 	else
@@ -161,6 +180,15 @@ appimage_install() {
 	dest="$HOME/Applications/$base"
 	link="$HOME/.local/bin/$name"
 	src_real=$(readlink -f "$src")
+	current=""
+	if [[ -L "$link" ]]; then
+		current=$(readlink -f "$link" 2>/dev/null || true)
+	fi
+	if [[ -n "$current" && "$current" == "$src_real" && "$current" == "$HOME/Applications/"* ]]; then
+		_appimage_ok "Already installed $name"
+		_appimage_paths "$name" "$current"
+		return 0
+	fi
 	if [[ -e "$link" || -L "$link" ]]; then
 		current=""
 		if [[ -L "$link" ]]; then
@@ -185,10 +213,12 @@ appimage_install() {
 	appimage_write_desktop "$name"
 	appimage_refresh_menus
 	appimage_warn_fuse2
+	_appimage_ok "Installed $name"
+	_appimage_paths "$name" "$dest"
 }
 
 appimage_remove() {
-	local name="${1:-}" link target record icon file
+	local name="${1:-}" link target record icon file removed=0
 	if ! appimage_valid_name "$name"; then
 		_appimage_err "usage: hyprluggage appimage remove <name>"
 		return 1
@@ -200,12 +230,14 @@ appimage_remove() {
 		"$HOME/Applications"/*)
 			rm -f "$link"
 			rm -f "$target"
+			removed=1
 			;;
 		esac
 	fi
 	file="$HOME/.local/share/applications/$name.desktop"
 	if [[ -f "$file" ]] && grep -q 'Installed with hyprluggage appimage' "$file"; then
 		rm -f "$file"
+		removed=1
 	fi
 	record=$(appimage_record "$name")
 	if [[ -f "$record" ]]; then
@@ -213,19 +245,180 @@ appimage_remove() {
 			[[ "$icon" == "$HOME/.local/share/icons/hicolor/"* ]] && rm -f "$icon"
 		done <"$record"
 		rm -f "$record"
+		removed=1
 	fi
 	appimage_refresh_menus
+	if [[ "$removed" -eq 1 ]]; then
+		_appimage_ok "Removed $name"
+	else
+		_appimage_warn "$name is not installed with hyprluggage appimage"
+	fi
 }
 
 appimage_list() {
-	local link target
-	[[ -d "$HOME/.local/bin" ]] || return 0
+	local link target found=0
+	if [[ -d "$HOME/.local/bin" ]]; then
+		for link in "$HOME/.local/bin"/*; do
+			[[ -L "$link" ]] || continue
+			target=$(readlink -f "$link" 2>/dev/null || true)
+			[[ "$target" == "$HOME/Applications/"* ]] || continue
+			printf '%s %s\n' "$(basename -- "$link")" "$target"
+			found=1
+		done
+	fi
+	if [[ "$found" -eq 0 ]]; then
+		printf 'No user AppImages installed.\n' >&2
+	fi
+}
+
+# True when some other command name already points at this payload.
+appimage_others_point_at() {
+	local path="$1" except="${2:-}" link target
+	[[ -d "$HOME/.local/bin" ]] || return 1
 	for link in "$HOME/.local/bin"/*; do
 		[[ -L "$link" ]] || continue
+		[[ -n "$except" && "$(basename -- "$link")" == "$except" ]] && continue
 		target=$(readlink -f "$link" 2>/dev/null || true)
-		[[ "$target" == "$HOME/Applications/"* ]] || continue
-		printf '%s %s\n' "$(basename -- "$link")" "$target"
+		[[ "$target" == "$path" ]] && return 0
 	done
+	return 1
+}
+
+# True when a process has the payload open or was started from it.
+# Unreadable /proc is not a reason to refuse. Never signals the process.
+appimage_payload_in_use() {
+	local payload="$1" hit cmdfile
+	[[ -d /proc ]] || return 1
+	local -a cmdhits=()
+	mapfile -t cmdhits < <(grep -F -l -s -a -- "$payload" /proc/[0-9]*/cmdline 2>/dev/null || true)
+	for cmdfile in "${cmdhits[@]}"; do
+		[[ "$cmdfile" == "/proc/$$/cmdline" ]] && continue
+		return 0
+	done
+	hit=$(find /proc -path '/proc/[0-9]*/fd/*' -type l -lname "$payload" -print -quit 2>/dev/null || true)
+	[[ -n "$hit" && "$hit" != /proc/$$/fd/* ]]
+}
+
+appimage_clear_recorded_icons() {
+	local name="$1" record icon
+	record=$(appimage_record "$name")
+	[[ -f "$record" ]] || return 0
+	while IFS= read -r icon; do
+		[[ "$icon" == "$HOME/.local/share/icons/hicolor/"* ]] && rm -f -- "$icon"
+	done <"$record"
+	rm -f -- "$record"
+}
+
+appimage_update() {
+	local src="${1:-}" name="${2:-}" derived=0
+	local link current src_real base dest dest_real old_base stage payload previous desk
+	if [[ -z "$src" || ! -f "$src" || ! -r "$src" ]]; then
+		_appimage_err "usage: hyprluggage appimage update <file> [name]"
+		return 1
+	fi
+	if [[ -z "$name" ]]; then
+		name=$(appimage_default_name "$src")
+		derived=1
+	fi
+	if ! appimage_valid_name "$name"; then
+		_appimage_err "refusing name: $name"
+		return 1
+	fi
+	link="$HOME/.local/bin/$name"
+	if [[ -e "$link" && ! -L "$link" ]]; then
+		_appimage_err "$link exists and is not a symlink. Left it alone."
+		return 1
+	fi
+	current=""
+	if [[ -L "$link" ]]; then
+		current=$(readlink -f "$link" 2>/dev/null || true)
+	fi
+	if [[ ! -f "$current" || "$current" != "$HOME/Applications/"* ]]; then
+		_appimage_err "$name is not installed with hyprluggage appimage"
+		if [[ "$derived" -eq 1 ]]; then
+			_appimage_err "Pass the installed name: hyprluggage appimage update <file> <name>"
+		fi
+		return 1
+	fi
+	src_real=$(readlink -f "$src")
+	if [[ "$src_real" == "$current" ]]; then
+		_appimage_ok "Already installed $name"
+		_appimage_paths "$name" "$current"
+		return 0
+	fi
+	base=$(basename -- "$src")
+	dest="$HOME/Applications/$base"
+	if [[ -e "$dest" ]]; then
+		dest_real=$(readlink -f "$dest")
+		if [[ "$dest_real" != "$src_real" && "$dest_real" != "$current" ]]; then
+			_appimage_err "refusing to overwrite $dest"
+			return 1
+		fi
+	fi
+	if appimage_others_point_at "$dest" "$name"; then
+		_appimage_err "refusing to overwrite $dest"
+		return 1
+	fi
+	if appimage_payload_in_use "$current"; then
+		_appimage_err "quit $name and run the update again"
+		return 1
+	fi
+	mkdir -p "$HOME/Applications"
+	stage=$(mktemp "$HOME/Applications/.appimage-update-XXXXXX") || return 1
+	if ! mv -f "$src" "$stage"; then
+		rm -f "$stage"
+		_appimage_err "could not stage $src"
+		return 1
+	fi
+	if ! chmod +x "$stage"; then
+		rm -f "$stage"
+		_appimage_err "could not mark the new AppImage executable"
+		return 1
+	fi
+	old_base=$(basename -- "$current")
+	previous=""
+	if [[ "$base" == "$old_base" ]]; then
+		if ! mv -f "$stage" "$current"; then
+			rm -f "$stage"
+			_appimage_err "could not replace $current"
+			return 1
+		fi
+		chmod +x "$current"
+		payload="$current"
+	else
+		if ! mv -f "$stage" "$dest"; then
+			rm -f "$stage"
+			_appimage_err "could not place $dest"
+			return 1
+		fi
+		chmod +x "$dest"
+		if ! ln -sfn "$dest" "$link"; then
+			rm -f "$dest"
+			_appimage_err "could not point $link at $dest"
+			return 1
+		fi
+		if [[ "$(readlink -f "$link" 2>/dev/null || true)" != "$(readlink -f "$dest")" ]]; then
+			ln -sfn "$current" "$link" 2>/dev/null || true
+			rm -f "$dest"
+			_appimage_err "could not point $link at $dest"
+			return 1
+		fi
+		payload="$(readlink -f "$dest")"
+		if [[ -f "$current" && "$current" == "$HOME/Applications/"* ]] && ! appimage_others_point_at "$current" "$name"; then
+			rm -f "$current"
+			previous="Previous: $current (removed)"
+		fi
+	fi
+	appimage_clear_recorded_icons "$name"
+	appimage_try_icon "$link" "$name"
+	desk="$HOME/.local/share/applications/$name.desktop"
+	if [[ ! -f "$desk" ]] || grep -q 'Installed with hyprluggage appimage' "$desk"; then
+		appimage_write_desktop "$name"
+	fi
+	appimage_refresh_menus
+	appimage_warn_fuse2
+	_appimage_ok "Updated $name"
+	_appimage_paths "$name" "$payload" "$previous"
 }
 
 cmd_appimage() {
@@ -242,8 +435,12 @@ cmd_appimage() {
 	list)
 		appimage_list
 		;;
+	update)
+		shift
+		appimage_update "$@"
+		;;
 	*)
-		_appimage_err "usage: hyprluggage appimage install <file> [name] | remove <name> | list"
+		_appimage_err "usage: hyprluggage appimage install <file> [name] | remove <name> | list | update <file> [name]"
 		return 1
 		;;
 	esac

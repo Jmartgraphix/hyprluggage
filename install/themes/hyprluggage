@@ -37,7 +37,7 @@ HYPRLUGGAGE_DIR="$HOME/.config/hyprluggage"
 CURRENT_LINK="$HYPRLUGGAGE_DIR/current"
 THEME_FILE="$HYPRLUGGAGE_DIR/.current-theme"
 
-VERSION="3.4.4"
+VERSION="3.4.5"
 
 # colors
 RED='\033[0;31m'
@@ -1126,6 +1126,8 @@ Commands:
   appimage list      List AppImages installed that way
   appimage remove <name>
                      Remove one installed AppImage
+  appimage update <file> [name]
+                     Replace an installed user AppImage with a newer file
   monitors save|path Save or show host-local monitor layout
   host [envs|monitors]
                      Host overlays map (scale, layout, audio)
