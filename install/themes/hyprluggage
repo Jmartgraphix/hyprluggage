@@ -415,6 +415,8 @@ cmd_doctor() {
 	# reach them, and import-environment in autostart races Waybar.
 	path_dropin="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d/10-hyprluggage-path.conf"
 	path_dropin_ok=0
+	# The pattern is the literal drop-in text (${PATH} then ~/.local/bin), not a shell expansion.
+	# shellcheck disable=SC2016
 	if [[ -f "$path_dropin" ]] && grep -Eq '^[[:space:]]*PATH=.*(\$\{PATH\}|\$PATH).*(\$\{HOME\}|\$HOME)/\.local/bin' "$path_dropin"; then
 		path_dropin_ok=1
 	else
