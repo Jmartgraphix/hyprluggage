@@ -203,5 +203,49 @@ for word in install list remove update; do
 done
 ok "completion file"
 
+if command -v fish >/dev/null; then
+	fake="/tmp/appimage-completion-home"
+	rm -rf "$fake"
+	mkdir -p "$fake/Downloads/sub"
+	touch "$fake/Downloads/CurseForge-1.0.AppImage" "$fake/Downloads/widget.appimage" "$fake/Downloads/notes.txt"
+	fish_out=$(
+		HYPRLUGGAGE_COMPLETIONS="$COMPLETION" HOME="$fake" fish --no-config -c '
+			source $HYPRLUGGAGE_COMPLETIONS
+			echo "=== slash ==="
+			complete -C "hyprluggage appimage install ~/Downloads/"
+			echo "=== curse ==="
+			complete -C "hyprluggage appimage install ~/Downloads/Curse"
+			echo "=== update ==="
+			complete -C "hyprluggage appimage update ~/Downloads/"
+			echo "=== absolute ==="
+			complete -C "hyprluggage appimage install $HOME/Downloads/"
+			echo "=== top ==="
+			complete -C "hyprluggage update ~/Downloads/"
+			echo "=== actions ==="
+			complete -C "hyprluggage appimage "
+		'
+	)
+	slash=${fish_out#*$'=== slash ==='}; slash=${slash%%$'=== curse ==='*}
+	curse=${fish_out#*$'=== curse ==='}; curse=${curse%%$'=== update ==='*}
+	update=${fish_out#*$'=== update ==='}; update=${update%%$'=== absolute ==='*}
+	absolute=${fish_out#*$'=== absolute ==='}; absolute=${absolute%%$'=== top ==='*}
+	top=${fish_out#*$'=== top ==='}; top=${top%%$'=== actions ==='*}
+	actions=${fish_out#*$'=== actions ==='}
+	printf '%s' "$slash" | grep -q '~/Downloads/CurseForge-1.0.AppImage' || fail "tilde slash missed CurseForge: $slash"
+	printf '%s' "$slash" | grep -q '~/Downloads/widget.appimage' || fail "tilde slash missed widget: $slash"
+	printf '%s' "$slash" | grep -q 'notes.txt' && fail "tilde slash offered notes.txt"
+	printf '%s' "$curse" | grep -q '~/Downloads/CurseForge-1.0.AppImage' || fail "tilde prefix missed CurseForge: $curse"
+	printf '%s' "$update" | grep -q '~/Downloads/CurseForge-1.0.AppImage' || fail "update tilde missed CurseForge: $update"
+	printf '%s' "$absolute" | grep -q "$fake/Downloads/CurseForge-1.0.AppImage" || fail "absolute slash missed CurseForge: $absolute"
+	printf '%s' "$absolute" | grep -q 'notes.txt' && fail "absolute slash offered notes.txt"
+	printf '%s' "$top" | grep -q 'AppImage' && fail "top-level update offered an AppImage: $top"
+	printf '%s' "$actions" | grep -q '^install' || fail "actions missing install"
+	printf '%s' "$actions" | grep -q '^update' || fail "actions missing update"
+	rm -rf "$fake"
+	ok "fish path completion"
+else
+	ok "fish path completion skipped"
+fi
+
 [[ "$fails" -eq 0 ]] || exit 1
 echo "all good"

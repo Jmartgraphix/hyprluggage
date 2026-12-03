@@ -59,15 +59,41 @@ end
 function __fish_hyprluggage_appimages
     set -l token (commandline -ct)
     __fish_complete_directories "$token"
-    set -l dir .
-    set -l base "$token"
-    if string match -q '*/*' -- "$token"
-        set dir (path dirname -- "$token")
-        set base (path basename -- "$token")
+
+    # Look up files with a leading ~/ expanded. Print the path with the
+    # same ~/ the user typed. Do not expand ~otheruser.
+    set -l search "$token"
+    if string match -qr '^~(/|$)' -- "$search"
+        set search (string replace -r '^~' -- "$HOME" "$search")
     end
+
+    set -l dir .
+    set -l base "$search"
+    if string match -q '*/*' -- "$search"
+        if string match -qr '/$' -- "$search"
+            # "~/Downloads/" is the directory itself, not a file prefix
+            # named Downloads in its parent. path basename would return
+            # Downloads here.
+            set dir (string replace -r '/+$' '' -- "$search")
+            test -n "$dir"
+            or set dir /
+            set base ""
+        else
+            set dir (path dirname -- "$search")
+            set base (path basename -- "$search")
+        end
+    end
+
     for f in "$dir"/"$base"*.AppImage "$dir"/"$base"*.appimage
         test -f "$f"
-        and printf '%s\n' "$f"
+        or continue
+        set -l shown "$f"
+        if string match -qr '^~(/|$)' -- "$token"
+            if string match -q -- "$HOME/*" "$f"
+                set shown "~"(string replace -- "$HOME" "" "$f")
+            end
+        end
+        printf '%s\n' "$shown"
     end
 end
 
