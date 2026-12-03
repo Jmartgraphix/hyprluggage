@@ -196,6 +196,18 @@ grep -q 'quit widget' "$errlog" || fail "busy update stderr: $(cat "$errlog")"
 exec 8<&-
 ok "update refuses a running app"
 
+# If ~/.local/share/applications is gone, update still rewrites the desktop entry.
+dummy "$T/widget_5.0.AppImage" "# v5"
+rm -rf "$H/.local/share/applications"
+status=0
+HOME="$H" APPIMAGE_FUSE2=present bash "$HELPER" update "$T/widget_5.0.AppImage" widget >"$out" 2>"$errlog" || status=$?
+[[ "$status" -eq 0 ]] || fail "missing desktop dir update exit $status ($(cat "$errlog"))"
+grep -q '\[OK\] Updated widget' "$out" || fail "missing desktop dir update line: $(cat "$out")"
+[[ "$(readlink -f "$H/.local/bin/widget")" == "$H/Applications/widget_5.0.AppImage" ]] || fail "missing desktop dir payload"
+grep -q 'Installed with hyprluggage appimage' "$H/.local/share/applications/widget.desktop" || fail "desktop entry was not recreated"
+[[ ! -e "$H/.config/omarchy" ]] || fail "created omarchy on missing desktop dir"
+ok "update recreates missing desktop dir"
+
 grep -q 'complete -c hyprluggage' "$COMPLETION" || fail "completion file missing complete"
 grep -q 'appimage' "$COMPLETION" || fail "completion missing appimage"
 for word in install list remove update; do

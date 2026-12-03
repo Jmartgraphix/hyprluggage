@@ -138,6 +138,7 @@ appimage_write_desktop() {
 	local name="$1" title categories file
 	title="${name^}"
 	file="$HOME/.local/share/applications/$name.desktop"
+	mkdir -p "$(dirname "$file")"
 	if [[ "$name" == omacal ]]; then
 		categories="Office;Calendar;"
 	else
