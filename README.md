@@ -373,11 +373,12 @@ Hyprluggage installs a user AppImage itself. AppImageLauncher is not part of the
 
 ```bash
 hyprluggage appimage install ~/Downloads/SomeApp_1.0.AppImage
+hyprluggage appimage update ~/Downloads/SomeApp_2.0.AppImage someapp
 hyprluggage appimage list
 hyprluggage appimage remove someapp
 ```
 
-The file moves to `~/Applications`, `~/.local/bin/<name>` points at it, and Super+Space lists the desktop entry. A successful install or remove prints an `[OK]` line with the paths it changed. AppImages need FUSE2. If it is missing, the helper warns and still installs the link:
+The file moves to `~/Applications`, `~/.local/bin/<name>` points at it, and Super+Space lists the desktop entry. `appimage update` swaps in a newer file you already downloaded and keeps that command name. Quit the app first. Hyprluggage does not download the new version. A successful install, update, or remove prints an `[OK]` line. AppImages need FUSE2. If it is missing, the helper warns and still installs the link:
 
 ```bash
 sudo pacman -S --needed fuse2

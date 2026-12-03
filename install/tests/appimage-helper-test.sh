@@ -99,6 +99,103 @@ grep -q '\[OK\]' "$out" && fail "refused install printed success: $(cat "$out")"
 [[ ! -e "$H/.config/omarchy" ]] || fail "created omarchy on refuse"
 ok "refuse official binary"
 
+# Different filename: 1.0 is removed, the command name stays widget.
+dummy "$T/widget_1.0.AppImage"
+status=0
+HOME="$H" APPIMAGE_FUSE2=present bash "$HELPER" install "$T/widget_1.0.AppImage" widget >"$out" 2>"$errlog" || status=$?
+[[ "$status" -eq 0 ]] || fail "update setup install exit $status"
+dummy "$T/widget_2.0.AppImage" "# v2"
+status=0
+HOME="$H" APPIMAGE_FUSE2=present bash "$HELPER" update "$T/widget_2.0.AppImage" widget >"$out" 2>"$errlog" || status=$?
+[[ "$status" -eq 0 ]] || fail "update exit $status ($(cat "$errlog"))"
+[[ "$(readlink -f "$H/.local/bin/widget")" == "$H/Applications/widget_2.0.AppImage" ]] || fail "update link"
+[[ ! -e "$H/Applications/widget_1.0.AppImage" ]] || fail "old payload remains"
+[[ ! -e "$T/widget_2.0.AppImage" ]] || fail "update did not consume the download"
+grep -q '\[OK\] Updated widget' "$out" || fail "update line: $(cat "$out")"
+grep -q "Previous: $H/Applications/widget_1.0.AppImage (removed)" "$out" || fail "previous line: $(cat "$out")"
+grep -q 'Installed with hyprluggage appimage' "$H/.local/share/applications/widget.desktop" || fail "desktop marker"
+grep -q '^Exec=widget %f' "$H/.local/share/applications/widget.desktop" || fail "desktop exec after update"
+[[ ! -e "$H/.config/omarchy" ]] || fail "created omarchy on update"
+ok "update new filename"
+
+# Same basename, different contents. The path stays.
+mkdir -p "$T/again"
+printf '#!/bin/bash\nexit 1\n# v9\n' >"$T/again/widget_2.0.AppImage"
+chmod +x "$T/again/widget_2.0.AppImage"
+status=0
+HOME="$H" APPIMAGE_FUSE2=present bash "$HELPER" update "$T/again/widget_2.0.AppImage" widget >"$out" 2>"$errlog" || status=$?
+[[ "$status" -eq 0 ]] || fail "same-name update exit $status ($(cat "$errlog"))"
+[[ "$(readlink -f "$H/.local/bin/widget")" == "$H/Applications/widget_2.0.AppImage" ]] || fail "same-name path changed"
+grep -q '# v9' "$H/Applications/widget_2.0.AppImage" || fail "same-name contents were not replaced"
+grep -q '\[OK\] Updated widget' "$out" || fail "same-name line: $(cat "$out")"
+grep -q 'Previous:' "$out" && fail "same-name printed Previous: $(cat "$out")"
+ok "update same filename"
+
+sum_before=$(sha256sum "$H/Applications/widget_2.0.AppImage")
+status=0
+HOME="$H" APPIMAGE_FUSE2=present bash "$HELPER" update "$H/Applications/widget_2.0.AppImage" widget >"$out" 2>"$errlog" || status=$?
+[[ "$status" -eq 0 ]] || fail "already update exit $status"
+grep -q '\[OK\] Already installed widget' "$out" || fail "already update line: $(cat "$out")"
+[[ "$(sha256sum "$H/Applications/widget_2.0.AppImage")" == "$sum_before" ]] || fail "already update changed the file"
+ok "update already current"
+
+dummy "$T/nope_1.0.AppImage"
+status=0
+HOME="$H" APPIMAGE_FUSE2=present bash "$HELPER" update "$T/nope_1.0.AppImage" nope >"$out" 2>"$errlog" || status=$?
+[[ "$status" -eq 1 ]] || fail "missing update exit $status"
+grep -q 'nope is not installed with hyprluggage appimage' "$errlog" || fail "missing update stderr: $(cat "$errlog")"
+[[ -f "$T/nope_1.0.AppImage" ]] || fail "missing update consumed the file"
+status=0
+HOME="$H" APPIMAGE_FUSE2=present bash "$HELPER" update "$T/nope_1.0.AppImage" >"$out" 2>"$errlog" || status=$?
+[[ "$status" -eq 1 ]] || fail "derived missing update exit $status"
+grep -q 'Pass the installed name:' "$errlog" || fail "derived hint missing: $(cat "$errlog")"
+ok "update not installed"
+
+dummy "$T/omacal_2.0.AppImage"
+status=0
+HOME="$H" APPIMAGE_FUSE2=present bash "$HELPER" update "$T/omacal_2.0.AppImage" omacal >"$out" 2>"$errlog" || status=$?
+[[ "$status" -eq 1 ]] || fail "official update exit $status"
+[[ -f "$H/.local/bin/omacal" && ! -L "$H/.local/bin/omacal" ]] || fail "official update replaced the binary"
+[[ -f "$T/omacal_2.0.AppImage" ]] || fail "official update moved the new file"
+grep -q 'Left it alone' "$errlog" || fail "official update stderr: $(cat "$errlog")"
+ok "update leaves official binary"
+
+dummy "$T/gadget_1.0.AppImage" "# gadget"
+status=0
+HOME="$H" APPIMAGE_FUSE2=present bash "$HELPER" install "$T/gadget_1.0.AppImage" gadget >"$out" 2>"$errlog" || status=$?
+[[ "$status" -eq 0 ]] || fail "gadget install exit $status"
+gadget_sum=$(sha256sum "$H/Applications/gadget_1.0.AppImage")
+dummy "$T/widget_3.0.AppImage" "# v3"
+status=0
+HOME="$H" APPIMAGE_FUSE2=present bash "$HELPER" update "$T/widget_3.0.AppImage" widget >"$out" 2>"$errlog" || status=$?
+[[ "$status" -eq 0 ]] || fail "widget 3 update exit $status"
+[[ "$(readlink -f "$H/.local/bin/gadget")" == "$H/Applications/gadget_1.0.AppImage" ]] || fail "gadget link changed"
+[[ "$(sha256sum "$H/Applications/gadget_1.0.AppImage")" == "$gadget_sum" ]] || fail "gadget payload changed"
+[[ -e "$H/Applications/gadget_1.0.AppImage" ]] || fail "gadget payload removed"
+ok "update leaves the other app"
+
+dummy "$T/gadget_1.0.AppImage" "# not gadget"
+status=0
+HOME="$H" APPIMAGE_FUSE2=present bash "$HELPER" update "$T/gadget_1.0.AppImage" widget >"$out" 2>"$errlog" || status=$?
+[[ "$status" -eq 1 ]] || fail "foreign dest update exit $status"
+[[ -f "$T/gadget_1.0.AppImage" ]] || fail "foreign dest update consumed the file"
+[[ "$(readlink -f "$H/.local/bin/widget")" == "$H/Applications/widget_3.0.AppImage" ]] || fail "widget changed on refused update"
+[[ "$(readlink -f "$H/.local/bin/gadget")" == "$H/Applications/gadget_1.0.AppImage" ]] || fail "gadget changed on refused update"
+[[ "$(sha256sum "$H/Applications/gadget_1.0.AppImage")" == "$gadget_sum" ]] || fail "gadget contents replaced"
+ok "update refuses another app's filename"
+
+# A process holding the payload open stops the swap, and stays alive.
+exec 8<"$H/Applications/widget_3.0.AppImage"
+dummy "$T/widget_4.0.AppImage" "# v4"
+status=0
+HOME="$H" APPIMAGE_FUSE2=present bash "$HELPER" update "$T/widget_4.0.AppImage" widget >"$out" 2>"$errlog" || status=$?
+[[ "$status" -eq 1 ]] || fail "busy update exit $status"
+grep -q 'quit widget' "$errlog" || fail "busy update stderr: $(cat "$errlog")"
+[[ -f "$T/widget_4.0.AppImage" ]] || fail "busy update consumed the file"
+[[ -e /proc/$$ ]] || fail "busy update killed the holder"
+exec 8<&-
+ok "update refuses a running app"
+
 grep -q 'complete -c hyprluggage' "$COMPLETION" || fail "completion file missing complete"
 grep -q 'appimage' "$COMPLETION" || fail "completion missing appimage"
 for word in install list remove update; do

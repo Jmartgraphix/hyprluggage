@@ -1126,6 +1126,8 @@ Commands:
   appimage list      List AppImages installed that way
   appimage remove <name>
                      Remove one installed AppImage
+  appimage update <file> [name]
+                     Replace an installed user AppImage with a newer file
   monitors save|path Save or show host-local monitor layout
   host [envs|monitors]
                      Host overlays map (scale, layout, audio)
