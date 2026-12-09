@@ -49,7 +49,10 @@
 - **Dynamic colors** — Matugen extracts palette from any wallpaper
 - **12 themes** — 11 handcrafted + 1 dynamic (Dark, cozy, and aesthetic)
 - **Everything synced** — Terminal, bar, launcher, notifications, apps
-- **Rofi menus** — App launcher, emoji picker, clipboard, wallpaper selector, power profiles
+- **Rofi menus** — App launcher, emoji picker, clipboard history, wallpaper selector, power profiles
+- **Scratchpad** — Full-size overlay on the current workspace (`Super + S`)
+- **Quake console** — Half-height drop-down on the current workspace (`Super + grave`)
+- **Occupied workspaces** — Page Up/Down skips empty workspaces and can open a new one up to 10
 - **Dual mode** — Vibe (animations + blur) or Focus (minimal + fast)
 - **Music integration** — MPD + RMPC + Cava visualizer
 - **Remote desktop** — wayvnc and Sunshine with Ctrl+Alt Super-key twins (Gatwy/noVNC and Moonlight)
@@ -108,10 +111,14 @@ HyprLuggage comes with a complete desktop environment setup:
 **Rofi Menus** - Powerful launcher with multiple menus:
 - App launcher (`Super + Space`, `Ctrl + Alt + Space` over VNC). Fuzzy app list with favorites, recent apps, and the Theme, Wallpaper, Power, Wifi, and Keyhints commands. Tab on the search row switches Google and DuckDuckGo. Enter focuses an open app; Shift+Return launches a new window. An expression such as `1 + 1` or `1 + 1 =` copies the result to the clipboard.
 - Emoji picker (`Alt + .`)
-- Clipboard manager (`Alt + ,`)
+- Clipboard history (`Alt + ,`). Enter copies the selected entry, Ctrl+Delete removes it, and Alt+Delete wipes the history. Over VNC, `Ctrl + Alt + K` keeps this bind (it does not use Super).
 - Wallpaper selector (`Super + Alt + Space`)
 - Power profiles (`Super + Ctrl + B`)
 - Power menu (`Super + Escape`)
+
+**Scratchpad** - A full-size special workspace over the current one (`Super + S`). Outer gaps are 48px and inner gaps are 16px. The desktop behind it dims to 45%, and the overlay slides down from the top. `Super + Alt + S` moves the focused window onto it and stays on the current workspace. `Super + Shift + 1–0` sends a window back to a numbered workspace. Over VNC: `Ctrl + Alt + S` toggles it, and `Ctrl + Alt + Shift + S` moves the window.
+
+**Quake console** - A special workspace that drops over the current one (`Super + grave`). With no tiled windows, or one, it is a centered panel: half the usable height and twice as wide as it is tall. A second tiled window keeps that height and spans the full width. Floating windows are not part of that count. The size follows the monitor the console is open on. `Super + Shift + grave` moves the focused window onto it and stays put. Over VNC use `Ctrl + Alt + [` (add Shift to move the window). Gatwy keeps Ctrl+Alt+grave for its side panel.
 
 **Hyprlock** - Customizable lock screen with theme integration. Lock with `Super + Shift + L`.
 
@@ -441,7 +448,7 @@ Remove an Aether theme like any other: open the TUI with `Super + I` and choose 
 | Key | Action |
 |-----|--------|
 | `Super + Space` | App launcher (fuzzy search, web search, calculator) |
-| `Alt + ,` | Clipboard |
+| `Alt + ,` | Clipboard history (Enter copies, Ctrl+Delete removes one, Alt+Delete wipes) |
 | `Alt + .` | Emoji Picker |
 | `Super + Ctrl + B` | Power Profiles |
 | `Super + Ctrl + Space` | Matugen Theme |
@@ -469,10 +476,10 @@ Remove an Aether theme like any other: open the TUI with `Super + I` and choose 
 | `Super + 1-9, 0` | Switch Workspace (1–10) |
 | `Super + Shift + 1-9, 0` | Move to Workspace (1–10) |
 | `Super + F` | Fullscreen |
-| `Super + S` | Toggle scratchpad (overlay on the current workspace) |
-| `Super + Alt + S` | Move window to scratchpad |
-| `Super + grave` | Toggle Quake console (centered half-height panel) |
-| `Super + Shift + grave` | Move window to Quake console |
+| `Super + S` | Toggle scratchpad (full-size overlay; desktop behind it dims) |
+| `Super + Alt + S` | Move window to scratchpad (stay on the current workspace) |
+| `Super + grave` | Toggle Quake console (half-height; one tiled window is a centered 2:1 panel, a second spans the width) |
+| `Super + Shift + grave` | Move window to Quake console (stay put) |
 | `Super + Shift + V` | Toggle Floating |
 | `Super + Shift + O` | Pop Window (Float & Pin) |
 
@@ -524,8 +531,9 @@ Remove an Aether theme like any other: open the TUI with `Super + I` and choose 
 | Key | Action |
 |-----|--------|
 | `Ctrl + Alt` + same key | Twin of most Super binds |
-| `Ctrl + Alt + K` | Show remote keybinds |
+| `Ctrl + Alt + K` | Show remote keybinds (twins, plus binds that do not use Super, such as `Alt + ,`) |
 | `Ctrl + Alt + Space` | App launcher (VNC twin of Super+Space) |
+| `Ctrl + Alt + S` | Scratchpad (twin of Super+S; Shift moves the window) |
 | `Ctrl + Alt + Page Up/Down` | Previous/Next occupied workspace (twin; add Shift to move the window) |
 | `Ctrl + Alt + [` | Quake console (twin of Super+grave; Shift moves the window). Gatwy keeps Ctrl+Alt+grave for its side panel |
 
@@ -646,7 +654,7 @@ Shared [`.config/hypr/monitors.lua`](.config/hypr/monitors.lua) only ships a cat
 Hyprluggage includes **wayvnc**, **Sunshine**, and **Ctrl+Alt** Super-key twins for remote access (Gatwy/noVNC and Moonlight), because Super often does not reach the remote session.
 
 - At the desk: Super works as usual.
-- Over VNC or Sunshine: use **Ctrl+Alt** instead of Super; **Ctrl+Alt+K** shows remote keybinds.
+- Over VNC or Sunshine: use **Ctrl+Alt** instead of Super; **Ctrl+Alt+K** shows remote keybinds, including binds that do not use Super (`Alt + ,` clipboard history). Scratchpad is **Ctrl+Alt+S** (Shift moves the window). The Quake console is **Ctrl+Alt+[** because Gatwy keeps Ctrl+Alt+grave.
 - Some Space-family theme chords are remapped under Ctrl+Alt (documented in VNC.md).
 - Fresh install enables `wayvnc` and `wayvnc-clipboard-bridge` user units via `install/services.sh`.
 - If Sunshine is installed, a fresh install enables `sunshine-mod-bridge` so Moonlight streams get the same twins. Existing installs: `systemctl --user enable --now sunshine-mod-bridge`.

@@ -15,6 +15,7 @@ Super/Win is often swallowed by the local OS, browser, or Moonlight client. Hypr
 | Super (generic) | **Ctrl+Alt** + same key |
 | Keybind list | **Ctrl+Alt+K** |
 | Occupied workspaces | **Ctrl+Alt+Page_Up/Down**, with **Shift** to move the window (Super+Page_Up/Down) |
+| Scratchpad | **Ctrl+Alt+S** to toggle, **Ctrl+Alt+Shift+S** to move a window in (Super+S) |
 | Launcher | **Ctrl+Alt+Space** |
 | Theme switcher | **Ctrl+Alt+Shift+Y** (Super+Ctrl+Shift+Space) |
 | Theme Matugen apply | **Ctrl+Alt+Shift+T** (Super+Ctrl+Space) |
