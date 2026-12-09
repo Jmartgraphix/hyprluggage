@@ -21,6 +21,8 @@ local inactive = colors.outline_variant or "rgba(45475aaa)"
 
 local decoration = {
 	rounding = 10,
+	-- Only while a special workspace (the scratchpad) is open.
+	dim_special = 0.45,
 	blur = {
 		enabled = true,
 		size = 7,

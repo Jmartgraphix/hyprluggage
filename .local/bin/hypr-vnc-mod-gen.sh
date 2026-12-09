@@ -266,9 +266,13 @@ EXPLICIT = {
     ("SUPER CTRL", "I"): (["CTRL", "ALT", "SHIFT"], "O", "Toggle Idle/Lock (VNC)"),
     ("SUPER CTRL", "N"): (["CTRL", "ALT", "SHIFT"], "F5", "Nightlight (VNC)"),
 
-    ("SUPER SHIFT", "S"): (["CTRL", "ALT", "SHIFT"], "S", "Share clipboard (VNC)"),
-    ("SUPER ALT", "S"): (["CTRL", "ALT", "SHIFT"], "F", "Share file (VNC)"),
+    # S is the scratchpad. Super+Alt+S (move) auto-maps to Ctrl+Alt+Shift+S.
+    # Share file/clipboard moved to U; their natural Shift twins collide with theme browse.
+    ("SUPER ALT", "U"): (["CTRL", "ALT", "SHIFT"], "F", "Share file (VNC)"),
+    ("SUPER SHIFT", "U"): (["CTRL", "ALT", "SHIFT"], "P", "Share clipboard (VNC)"),
     ("SUPER CTRL", "S"): (["CTRL", "ALT", "SHIFT"], "D", "Share folder (VNC)"),
+    # Ctrl+Alt+Shift+M is rofibeats (Super+Shift+M).
+    ("SUPER CTRL", "M"): (["CTRL", "ALT", "SHIFT"], "F4", "Wiremix (VNC)"),
 
     ("SUPER ALT", "LEFT"): (["CTRL", "ALT", "SHIFT"], "left", "Theme previous wallpaper (Super+Alt+Left)"),
     ("SUPER ALT", "RIGHT"): (["CTRL", "ALT", "SHIFT"], "right", "Theme next wallpaper (Super+Alt+Right)"),

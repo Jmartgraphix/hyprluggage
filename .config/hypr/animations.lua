@@ -29,5 +29,8 @@ hl.animation({ leaf = "layersOut", enabled = true, speed = 1.3, bezier = "md3_ac
 hl.animation({ leaf = "layers", enabled = true, speed = 1.5, bezier = "md3_standard" })
 hl.animation({ leaf = "workspaces", enabled = true, speed = 1.5, bezier = "flow" })
 hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 2.5, bezier = "water" })
+-- "slide top" drops the scratchpad down; "slide bottom" pulls it back up.
+hl.animation({ leaf = "specialWorkspaceIn", enabled = true, speed = 2.5, bezier = "water", style = "slide top" })
+hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = 2.2, bezier = "flow", style = "slide bottom" })
 hl.animation({ leaf = "border", enabled = true, speed = 2.9, bezier = "water" })
 hl.animation({ leaf = "borderangle", enabled = true, speed = 3.5, bezier = "flow" })

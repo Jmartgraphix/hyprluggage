@@ -469,6 +469,8 @@ Remove an Aether theme like any other: open the TUI with `Super + I` and choose 
 | `Super + 1-9, 0` | Switch Workspace (1–10) |
 | `Super + Shift + 1-9, 0` | Move to Workspace (1–10) |
 | `Super + F` | Fullscreen |
+| `Super + S` | Toggle scratchpad (overlay on the current workspace) |
+| `Super + Alt + S` | Move window to scratchpad |
 | `Super + Shift + V` | Toggle Floating |
 | `Super + Shift + O` | Pop Window (Float & Pin) |
 
@@ -483,6 +485,10 @@ Remove an Aether theme like any other: open the TUI with `Super + I` and choose 
 | `Super + Shift + L` | Lock Screen |
 | `Super + Escape` | Power Menu |
 | `Super + N` | Dismiss Notifications |
+| `Super + Ctrl + M` | Wiremix |
+| `Super + Alt + U` | Share file |
+| `Super + Ctrl + S` | Share folder |
+| `Super + Shift + U` | Share clipboard |
 | `Super + Backspace` | Toggle Transparency |
 | `Super + Ctrl + Backspace` | Toggle Focus/Vibe Mode |
 

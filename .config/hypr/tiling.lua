@@ -1,5 +1,13 @@
 -- Tiling / workspaces / window moves
 hl.bind("SUPER + F", hl.dsp.window.fullscreen(), { description = "Fullscreen" })
+-- Full-size special workspace over the current one. Super+Shift+1-0 sends a window back.
+hl.bind("SUPER + S", hl.dsp.workspace.toggle_special("scratchpad"), { description = "Toggle scratchpad" })
+hl.bind("SUPER + ALT + S", hl.dsp.window.move({ workspace = "special:scratchpad", follow = false }), { description = "Move window to scratchpad" })
+hl.workspace_rule({
+	workspace = "special:scratchpad",
+	gaps_out = 48,
+	gaps_in = 16,
+})
 -- Hyprland Lua bind parser does not accept conf-style code:N; use keysyms.
 hl.bind("SUPER + 1", hl.dsp.focus({ workspace = 1 }), { description = "Switch to workspace 1" })
 hl.bind("SUPER + 2", hl.dsp.focus({ workspace = 2 }), { description = "Switch to workspace 2" })
