@@ -471,6 +471,8 @@ Remove an Aether theme like any other: open the TUI with `Super + I` and choose 
 | `Super + F` | Fullscreen |
 | `Super + S` | Toggle scratchpad (overlay on the current workspace) |
 | `Super + Alt + S` | Move window to scratchpad |
+| `Super + grave` | Toggle Quake console (centered half-height panel) |
+| `Super + Shift + grave` | Move window to Quake console |
 | `Super + Shift + V` | Toggle Floating |
 | `Super + Shift + O` | Pop Window (Float & Pin) |
 
@@ -525,6 +527,7 @@ Remove an Aether theme like any other: open the TUI with `Super + I` and choose 
 | `Ctrl + Alt + K` | Show remote keybinds |
 | `Ctrl + Alt + Space` | App launcher (VNC twin of Super+Space) |
 | `Ctrl + Alt + Page Up/Down` | Previous/Next occupied workspace (twin; add Shift to move the window) |
+| `Ctrl + Alt + [` | Quake console (twin of Super+grave; Shift moves the window). Gatwy keeps Ctrl+Alt+grave for its side panel |
 
 Some Space-family theme chords are remapped under Ctrl+Alt — see [`.config/hypr/VNC.md`](.config/hypr/VNC.md).
 

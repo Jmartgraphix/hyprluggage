@@ -274,6 +274,10 @@ EXPLICIT = {
     # Ctrl+Alt+Shift+M is rofibeats (Super+Shift+M).
     ("SUPER CTRL", "M"): (["CTRL", "ALT", "SHIFT"], "F4", "Wiremix (VNC)"),
 
+    # Gatwy toggles its side panel on Ctrl+Alt+grave, so the console cannot use grave.
+    ("SUPER", "GRAVE"): (["CTRL", "ALT"], "bracketleft", "Toggle Quake console (VNC)"),
+    ("SUPER SHIFT", "GRAVE"): (["CTRL", "ALT", "SHIFT"], "bracketleft", "Move window to Quake console (VNC)"),
+
     ("SUPER ALT", "LEFT"): (["CTRL", "ALT", "SHIFT"], "left", "Theme previous wallpaper (Super+Alt+Left)"),
     ("SUPER ALT", "RIGHT"): (["CTRL", "ALT", "SHIFT"], "right", "Theme next wallpaper (Super+Alt+Right)"),
     ("SUPER ALT", "UP"): (["CTRL", "ALT", "SHIFT"], "up", "Theme wallpapers cycle (Super+Alt+Up)"),

@@ -108,7 +108,9 @@ jobs:
       - name: Install Lua
         run: sudo apt-get update && sudo apt-get install -y lua5.4
       - name: Run unit tests
-        run: lua5.4 install/tests/workspaces-test.lua
+        run: |
+          lua5.4 install/tests/workspaces-test.lua
+          lua5.4 install/tests/qconsole-test.lua
 
   omacal-theme:
     name: omacal theme hook

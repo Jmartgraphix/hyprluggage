@@ -1,8 +1,13 @@
 -- Tiling / workspaces / window moves
+require("qconsole") -- sizes the Quake console; no binds of its own
+
 hl.bind("SUPER + F", hl.dsp.window.fullscreen(), { description = "Fullscreen" })
 -- Full-size special workspace over the current one. Super+Shift+1-0 sends a window back.
 hl.bind("SUPER + S", hl.dsp.workspace.toggle_special("scratchpad"), { description = "Toggle scratchpad" })
 hl.bind("SUPER + ALT + S", hl.dsp.window.move({ workspace = "special:scratchpad", follow = false }), { description = "Move window to scratchpad" })
+-- Half-height console. qconsole.lua sizes it. Literals so the VNC twin file can copy them.
+hl.bind("SUPER + grave", hl.dsp.workspace.toggle_special("qconsole"), { description = "Toggle Quake console" })
+hl.bind("SUPER + SHIFT + grave", hl.dsp.window.move({ workspace = "special:qconsole", follow = false }), { description = "Move window to Quake console" })
 hl.workspace_rule({
 	workspace = "special:scratchpad",
 	gaps_out = 48,

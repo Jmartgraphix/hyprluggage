@@ -23,6 +23,7 @@ Super/Win is often swallowed by the local OS, browser, or Moonlight client. Hypr
 | Theme browse | **Ctrl+Alt+Shift+U** (Super+Alt+I) |
 | Theme Hyprluggage TUI | **Ctrl+Alt+I** (Super+I) |
 | Theme wallpapers cycle | **Ctrl+Alt+Shift+Up/Left/Right** (Super+Alt+arrows) |
+| Quake console | **Ctrl+Alt+[** to toggle, **Ctrl+Alt+Shift+[** to move a window in (Super+grave). Gatwy uses Ctrl+Alt+grave for its side panel |
 
 Space-family Super chords collide under Ctrl+Alt, so several theme binds are **remapped** to letter keys. Search **theme** in Ctrl+Alt+K to list them all.
 
