@@ -3,13 +3,13 @@
 @import "~/.config/rofi/config.rasi"
 
 window {
-  width: 540px;
+  width: 800px;
 }
 
 mainbox {
   padding: 12px;
   spacing: 10px;
-  children: [ "inputbar", "listview"];
+  children: [ "inputbar", "listview", "message" ];
 }
 
 inputbar {
@@ -24,7 +24,7 @@ entry {
 
 listview {
   columns: 1;
-  lines: 6;
+  lines: 4;
   fixed-height: true;
   spacing: 4px;
 }
@@ -36,5 +36,18 @@ element {
 }
 
 element-icon {
-  size: 40px;
+  size: 120px;
+}
+
+message {
+  padding: 4px 2px 0px;
+  background-color: transparent;
+  text-color: #ffffff73;
+}
+
+message textbox {
+  background-color: transparent;
+  text-color: inherit;
+  horizontal-align: 0.0;
+  font: "CaskaydiaCove Nerd Font Mono 10";
 }

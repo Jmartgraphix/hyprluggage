@@ -41,6 +41,7 @@ while true; do
 			-show-icons \
 			-kb-custom-1 "Control-Delete" \
 			-kb-custom-2 "Alt-Delete" \
+			-mesg $'Enter copies selected entry to clipboard.\nCtrl+Delete removes entry.\nAlt+Delete wipes history.' \
 			-config ~/.config/rofi/custom-rofi/config-clipboard.rasi
 	)
 

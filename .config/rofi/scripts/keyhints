@@ -12,10 +12,11 @@ VNC_STATE="${XDG_RUNTIME_DIR}/wayvnc-vncmod/active"
 
 # Ctrl+Alt Super twins stay loaded all session for Gatwy/Moonlight. Keyhints
 # must not dump both lists locally — that buries SUPER binds under ~100 twins.
+# Remotely, Super is swallowed, so hide SUPER chords and keep the twins plus
+# binds that do not use Super (Alt+, media keys). Those have no twin.
 if [[ -f "$VNC_STATE" ]]; then
   PROMPT="Remote keybinds (Ctrl+Alt)"
-  # Only remote Ctrl+Alt twins — not Super+Ctrl+Alt (or other Super chords)
-  filter_list() { grep -E '^CTRL ALT( SHIFT)? \+'; }
+  filter_list() { grep -Ev '^SUPER'; }
 else
   PROMPT=""
   filter_list() { grep -Ev '^CTRL ALT( SHIFT)? \+'; }
@@ -122,6 +123,14 @@ function print_bind(    mod, label, description, extra) {
                 description = dispatcher " " arg;
             }
         }
+    }
+
+    # Running sessions keep the old "clipboard" label until Hyprland reloads.
+    if (key == "comma" && (description == "clipboard" || description == "Clipboard history")) {
+        description = "Clipboard history";
+    }
+    if (key == "comma") {
+        key = ",";
     }
 
     # Append exec script basename as searchable hint when description differs
