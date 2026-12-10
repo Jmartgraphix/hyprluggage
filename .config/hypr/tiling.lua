@@ -1,5 +1,5 @@
 -- Tiling / workspaces / window moves
-require("qconsole") -- sizes the Quake console; no binds of its own
+pcall(require, "qconsole") -- sizes the Quake console; no binds of its own. Guarded like the host overlays in hyprland.lua.
 
 hl.bind("SUPER + F", hl.dsp.window.fullscreen(), { description = "Fullscreen" })
 -- Full-size special workspace over the current one. Super+Shift+1-0 sends a window back.

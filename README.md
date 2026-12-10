@@ -116,9 +116,9 @@ HyprLuggage comes with a complete desktop environment setup:
 - Power profiles (`Super + Ctrl + B`)
 - Power menu (`Super + Escape`)
 
-**Scratchpad** - A full-size special workspace over the current one (`Super + S`). Outer gaps are 48px and inner gaps are 16px. The desktop behind it dims to 45%, and the overlay slides down from the top. `Super + Alt + S` moves the focused window onto it and stays on the current workspace. `Super + Shift + 1–0` sends a window back to a numbered workspace. Over VNC: `Ctrl + Alt + S` toggles it, and `Ctrl + Alt + Shift + S` moves the window.
+**Scratchpad** - A full-size special workspace over the current one (`Super + S`). Outer gaps are 48px and inner gaps are 16px. While it is open, the desktop behind it dims by 45%. That dimming is `dim_special`, so it also applies behind the Quake console, the same idea as Omarchy. The overlay slides down from the top. `Super + Alt + S` moves the focused window onto it and stays on the current workspace. `Super + Shift + 1–0` sends a window back to a numbered workspace. Over VNC: `Ctrl + Alt + S` toggles it, and `Ctrl + Alt + Shift + S` moves the window.
 
-**Quake console** - A special workspace that drops over the current one (`Super + grave`). With no tiled windows, or one, it is a centered panel: half the usable height and twice as wide as it is tall. A second tiled window keeps that height and spans the full width. Floating windows are not part of that count. The size follows the monitor the console is open on. `Super + Shift + grave` moves the focused window onto it and stays put. Over VNC use `Ctrl + Alt + [` (add Shift to move the window). Gatwy keeps Ctrl+Alt+grave for its side panel.
+**Quake console** - A special workspace that drops over the current one (`Super + grave`). With no tiled windows, or one, it is a centered panel: half the usable height and twice as wide as it is tall. A second tiled window keeps that height and spans the full width. Floating windows are not part of that count. The size follows the monitor the console is open on. `Super + Shift + grave` moves the focused window onto it and stays put. Like the scratchpad, the desktop behind it dims while it is open. Over VNC use `Ctrl + Alt + [` (add Shift to move the window). Gatwy keeps Ctrl+Alt+grave for its side panel.
 
 **Hyprlock** - Customizable lock screen with theme integration. Lock with `Super + Shift + L`.
 
@@ -533,7 +533,10 @@ Remove an Aether theme like any other: open the TUI with `Super + I` and choose 
 | `Ctrl + Alt` + same key | Twin of most Super binds |
 | `Ctrl + Alt + K` | Show remote keybinds (twins, plus binds that do not use Super, such as `Alt + ,`) |
 | `Ctrl + Alt + Space` | App launcher (VNC twin of Super+Space) |
-| `Ctrl + Alt + S` | Scratchpad (twin of Super+S; Shift moves the window) |
+| `Ctrl + Alt + S` | Scratchpad (twin of Super+S; Shift moves the window). Since v3.4.6 these chords are the scratchpad; they used to be Wiremix and Share clipboard |
+| `Ctrl + Alt + Shift + F4` | Wiremix (Super+Ctrl+M). Before v3.4.6 this was Ctrl+Alt+S |
+| `Ctrl + Alt + Shift + F` | Share file (Super+Alt+U). Plain Ctrl+Alt+F is fullscreen |
+| `Ctrl + Alt + Shift + P` | Share clipboard (Super+Shift+U). Before v3.4.6 this was Ctrl+Alt+Shift+S; plain Ctrl+Alt+P is the screenshot |
 | `Ctrl + Alt + Page Up/Down` | Previous/Next occupied workspace (twin; add Shift to move the window) |
 | `Ctrl + Alt + [` | Quake console (twin of Super+grave; Shift moves the window). Gatwy keeps Ctrl+Alt+grave for its side panel |
 

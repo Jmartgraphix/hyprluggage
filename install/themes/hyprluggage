@@ -37,7 +37,7 @@ HYPRLUGGAGE_DIR="$HOME/.config/hyprluggage"
 CURRENT_LINK="$HYPRLUGGAGE_DIR/current"
 THEME_FILE="$HYPRLUGGAGE_DIR/.current-theme"
 
-VERSION="3.4.6"
+VERSION="3.4.7"
 
 # colors
 RED='\033[0;31m'

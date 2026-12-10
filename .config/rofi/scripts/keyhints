@@ -1,6 +1,7 @@
 #!/bin/bash
 # keyhints - show hyprland keybindings
-# During Gatwy/VNC or Sunshine sessions (hypr-vnc-mod active), show only Ctrl+Alt binds.
+# During Gatwy/VNC or Sunshine sessions (hypr-vnc-mod active), hide SUPER chords
+# and show the Ctrl+Alt twins plus binds that do not use Super.
 
 if pidof rofi >/dev/null; then
   pkill rofi
@@ -131,6 +132,9 @@ function print_bind(    mod, label, description, extra) {
     }
     if (key == "comma") {
         key = ",";
+    }
+    if (key == "period") {
+        key = ".";
     }
 
     # Append exec script basename as searchable hint when description differs
