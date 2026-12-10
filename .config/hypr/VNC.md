@@ -15,7 +15,10 @@ Super/Win is often swallowed by the local OS, browser, or Moonlight client. Hypr
 | Super (generic) | **Ctrl+Alt** + same key |
 | Keybind list | **Ctrl+Alt+K** |
 | Occupied workspaces | **Ctrl+Alt+Page_Up/Down**, with **Shift** to move the window (Super+Page_Up/Down) |
-| Scratchpad | **Ctrl+Alt+S** to toggle, **Ctrl+Alt+Shift+S** to move a window in (Super+S) |
+| Scratchpad | **Ctrl+Alt+S** to toggle, **Ctrl+Alt+Shift+S** to move a window in (Super+S). Since v3.4.6 these chords are the scratchpad; they used to be Wiremix and Share clipboard |
+| Wiremix | **Ctrl+Alt+Shift+F4** (Super+Ctrl+M). Before v3.4.6 this was Ctrl+Alt+S |
+| Share file | **Ctrl+Alt+Shift+F** (Super+Alt+U). Plain Ctrl+Alt+F is fullscreen |
+| Share clipboard | **Ctrl+Alt+Shift+P** (Super+Shift+U). Before v3.4.6 this was Ctrl+Alt+Shift+S; plain Ctrl+Alt+P is the screenshot |
 | Launcher | **Ctrl+Alt+Space** |
 | Theme switcher | **Ctrl+Alt+Shift+Y** (Super+Ctrl+Shift+Space) |
 | Theme Matugen apply | **Ctrl+Alt+Shift+T** (Super+Ctrl+Space) |
