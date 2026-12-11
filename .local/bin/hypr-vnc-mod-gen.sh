@@ -267,8 +267,9 @@ EXPLICIT = {
     ("SUPER CTRL", "N"): (["CTRL", "ALT", "SHIFT"], "F5", "Nightlight (VNC)"),
 
     # S is the scratchpad. Super+Alt+S (move) auto-maps to Ctrl+Alt+Shift+S.
-    # Share file/clipboard moved to U; their natural Shift twins collide with theme browse.
-    ("SUPER ALT", "U"): (["CTRL", "ALT", "SHIFT"], "F", "Share file (VNC)"),
+    # Ctrl+Alt+Shift+F is full width (Super+Alt+F). Share file's natural Shift twin
+    # is U, which theme browse owns, so the remote chord is Ctrl+Alt+U.
+    ("SUPER ALT", "U"): (["CTRL", "ALT"], "U", "Share file (VNC)"),
     ("SUPER SHIFT", "U"): (["CTRL", "ALT", "SHIFT"], "P", "Share clipboard (VNC)"),
     ("SUPER CTRL", "S"): (["CTRL", "ALT", "SHIFT"], "D", "Share folder (VNC)"),
     # Ctrl+Alt+Shift+M is rofibeats (Super+Shift+M).

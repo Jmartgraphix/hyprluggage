@@ -476,6 +476,7 @@ Remove an Aether theme like any other: open the TUI with `Super + I` and choose 
 | `Super + 1-9, 0` | Switch Workspace (1–10) |
 | `Super + Shift + 1-9, 0` | Move to Workspace (1–10) |
 | `Super + F` | Fullscreen |
+| `Super + Alt + F` | Full width (fills the workspace, bar stays) |
 | `Super + S` | Toggle scratchpad (full-size overlay; desktop behind it dims) |
 | `Super + Alt + S` | Move window to scratchpad (stay on the current workspace) |
 | `Super + grave` | Toggle Quake console (half-height; one tiled window is a centered 2:1 panel, a second spans the width) |
@@ -535,7 +536,8 @@ Remove an Aether theme like any other: open the TUI with `Super + I` and choose 
 | `Ctrl + Alt + Space` | App launcher (VNC twin of Super+Space) |
 | `Ctrl + Alt + S` | Scratchpad (twin of Super+S; Shift moves the window). Since v3.4.6 these chords are the scratchpad; they used to be Wiremix and Share clipboard |
 | `Ctrl + Alt + Shift + F4` | Wiremix (Super+Ctrl+M). Before v3.4.6 this was Ctrl+Alt+S |
-| `Ctrl + Alt + Shift + F` | Share file (Super+Alt+U). Plain Ctrl+Alt+F is fullscreen |
+| `Ctrl + Alt + Shift + F` | Full width (Super+Alt+F). Plain Ctrl+Alt+F is fullscreen |
+| `Ctrl + Alt + U` | Share file (Super+Alt+U) |
 | `Ctrl + Alt + Shift + P` | Share clipboard (Super+Shift+U). Before v3.4.6 this was Ctrl+Alt+Shift+S; plain Ctrl+Alt+P is the screenshot |
 | `Ctrl + Alt + Page Up/Down` | Previous/Next occupied workspace (twin; add Shift to move the window) |
 | `Ctrl + Alt + [` | Quake console (twin of Super+grave; Shift moves the window). Gatwy keeps Ctrl+Alt+grave for its side panel |

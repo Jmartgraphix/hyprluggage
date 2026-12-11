@@ -2,6 +2,7 @@
 pcall(require, "qconsole") -- sizes the Quake console; no binds of its own. Guarded like the host overlays in hyprland.lua.
 
 hl.bind("SUPER + F", hl.dsp.window.fullscreen(), { description = "Fullscreen" })
+hl.bind("SUPER + ALT + F", hl.dsp.window.fullscreen({ mode = "maximized" }), { description = "Full width" })
 -- Full-size special workspace over the current one. Super+Shift+1-0 sends a window back.
 hl.bind("SUPER + S", hl.dsp.workspace.toggle_special("scratchpad"), { description = "Toggle scratchpad" })
 hl.bind("SUPER + ALT + S", hl.dsp.window.move({ workspace = "special:scratchpad", follow = false }), { description = "Move window to scratchpad" })
