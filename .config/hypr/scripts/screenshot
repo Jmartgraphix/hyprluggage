@@ -15,6 +15,99 @@ pkill slurp && exit 0
 MODE="${1:-smart}"
 PROCESSING="${2:-slurp}"
 
+# Glass (0.97 opacity + blur) is composited into the pixels grim copies.
+# While this script is in front of grim, windows are solid and blur is off.
+# The previous per-window values are put back once grim has written the image,
+# before satty opens, so annotating happens on the glass desktop again.
+GLASS_STATE="${XDG_RUNTIME_DIR:-/tmp}/hyprluggage-shot-glass.$$"
+GLASS_RESTORED=0
+
+restore_glass() {
+  [[ "$GLASS_RESTORED" == 1 ]] && return
+  GLASS_RESTORED=1
+  if [[ -f "$GLASS_STATE" ]]; then
+    hyprctl repl "$(cat <<EOF
+hl.config({ animations = { enabled = false } })
+local props = {}
+local state = io.open("$GLASS_STATE", "r")
+if state then
+  for line in state:lines() do
+    local addr, opacity, inactive, no_blur, opaque = line:match("^(0x%x+)\t([^\t]+)\t([^\t]+)\t([^\t]+)\t([^\t]+)\$")
+    if addr then
+      props[addr] = { opacity, inactive, no_blur, opaque }
+    end
+  end
+  state:close()
+end
+for _, w in ipairs(hl.get_windows()) do
+  local saved = props[w.address]
+  if saved then
+    hl.dispatch(hl.dsp.window.set_prop({ prop = "opacity", value = saved[1], window = w }))
+    hl.dispatch(hl.dsp.window.set_prop({ prop = "opacity_inactive", value = saved[2], window = w }))
+    hl.dispatch(hl.dsp.window.set_prop({ prop = "no_blur", value = saved[3], window = w }))
+    hl.dispatch(hl.dsp.window.set_prop({ prop = "opaque", value = saved[4], window = w }))
+  end
+end
+hl.exec_scheduled_prop_refresh_immediately()
+hl.config({ animations = { enabled = true }, decoration = { blur = { enabled = true } } })
+return "restored"
+EOF
+)" >/dev/null
+    rm -f "$GLASS_STATE"
+  else
+    hyprctl repl 'hl.config({ animations = { enabled = true }, decoration = { blur = { enabled = true } } }); return "restored"' >/dev/null
+  fi
+}
+
+solidify_for_capture() {
+  local -a addrs=()
+  mapfile -t addrs < <(hyprctl clients -j | jq -r '.[].address')
+  : >"$GLASS_STATE"
+  if ((${#addrs[@]})); then
+    local -a batch=()
+    local addr
+    for addr in "${addrs[@]}"; do
+      batch+=("getprop address:${addr} opacity")
+      batch+=("getprop address:${addr} opacity_inactive")
+      batch+=("getprop address:${addr} no_blur")
+      batch+=("getprop address:${addr} opaque")
+    done
+    local joined vals_raw
+    joined=$(IFS=';'; echo "${batch[*]}")
+    mapfile -t vals_raw < <(hyprctl --batch "$joined" | awk 'NF')
+    if ((${#vals_raw[@]} != ${#addrs[@]} * 4)); then
+      notify-send "Screenshot" "Could not read window opacity; capture left as-is" -u normal -t 3000
+      rm -f "$GLASS_STATE"
+      return
+    fi
+    local i=0
+    for addr in "${addrs[@]}"; do
+      printf '%s\t%s\t%s\t%s\t%s\n' \
+        "$addr" "${vals_raw[i]}" "${vals_raw[i + 1]}" "${vals_raw[i + 2]}" "${vals_raw[i + 3]}" \
+        >>"$GLASS_STATE"
+      i=$((i + 4))
+    done
+  fi
+
+  hyprctl repl "$(cat <<'EOF'
+hl.config({ animations = { enabled = false }, decoration = { blur = { enabled = false } } })
+for _, w in ipairs(hl.get_windows()) do
+  hl.dispatch(hl.dsp.window.set_prop({ prop = "opacity", value = "1", window = w }))
+  hl.dispatch(hl.dsp.window.set_prop({ prop = "opacity_inactive", value = "1", window = w }))
+  hl.dispatch(hl.dsp.window.set_prop({ prop = "no_blur", value = "true", window = w }))
+  hl.dispatch(hl.dsp.window.set_prop({ prop = "opaque", value = "true", window = w }))
+end
+hl.exec_scheduled_prop_refresh_immediately()
+return "solid"
+EOF
+)" >/dev/null
+  # One frame so grim and wayfreeze copy the solid image, not the glass one.
+  sleep 0.1
+}
+
+trap restore_glass EXIT
+solidify_for_capture
+
 get_rectangles() {
   local active_workspace=$(hyprctl monitors -j | jq -r '.[] | select(.focused == true) | .activeWorkspace.id')
   hyprctl monitors -j | jq -r --arg ws "$active_workspace" '.[] | select(.activeWorkspace.id == ($ws | tonumber)) | "\(.x),\(.y) \((.width / .scale) | floor)x\((.height / .scale) | floor)"'
@@ -75,14 +168,27 @@ esac
 
 [ -z "$SELECTION" ] && exit 0
 
-if [[ $PROCESSING == "slurp" ]]; then
-  grim -g "$SELECTION" - |
-    satty --filename - \
-      --output-filename "$OUTPUT_DIR/screenshot-$(date +'%Y-%m-%d_%H-%M-%S').png" \
-      --early-exit \
-      --actions-on-enter save-to-clipboard \
-      --save-after-copy \
-      --copy-command 'wl-copy'
-else
-  grim -g "$SELECTION" - | wl-copy
+# grim has to finish before glass comes back. A temp file lets satty open
+# after the restore; piping grim into satty would keep the desktop solid
+# for the whole edit.
+SHOT=$(mktemp --suffix=.png)
+if ! grim -g "$SELECTION" "$SHOT"; then
+  rm -f "$SHOT"
+  exit 1
 fi
+restore_glass
+
+if [[ $PROCESSING == "slurp" ]]; then
+  satty --filename "$SHOT" \
+    --output-filename "$OUTPUT_DIR/screenshot-$(date +'%Y-%m-%d_%H-%M-%S').png" \
+    --early-exit \
+    --actions-on-enter save-to-clipboard \
+    --save-after-copy \
+    --copy-command 'wl-copy'
+  status=$?
+  rm -f "$SHOT"
+  exit "$status"
+fi
+
+wl-copy <"$SHOT"
+rm -f "$SHOT"

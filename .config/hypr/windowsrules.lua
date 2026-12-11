@@ -118,6 +118,12 @@ hl.on("window.title", present_bitwarden_popup)
 hl.window_rule({ match = { tag = "chromium-based-browser" }, opacity = "1 0.97" })
 hl.window_rule({ match = { tag = "firefox-based-browser" }, opacity = "1 0.97" })
 hl.window_rule({ match = { initial_title = "((?i)(?:[a-z0-9-]+\\.)*youtube\\.com_/|app\\.zoom\\.us_/wc/home)" }, opacity = "1.0 1.0" })
+-- Fullscreen covers the panel, so the global 0.97 opacity only mixes a
+-- blurred backdrop into the capture. Later than the opacity rules above so
+-- a fullscreen browser or game stays solid.
+hl.window_rule({ match = { fullscreen = true }, opacity = "1 1" })
+hl.window_rule({ match = { fullscreen = true }, opaque = true })
+hl.window_rule({ match = { fullscreen = true }, no_blur = true })
 hl.window_rule({ match = { title = "WebcamOverlay" }, float = true })
 hl.window_rule({ match = { title = "WebcamOverlay" }, pin = true })
 hl.window_rule({ match = { title = "WebcamOverlay" }, no_initial_focus = true })
