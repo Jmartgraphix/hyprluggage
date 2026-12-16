@@ -1,6 +1,9 @@
 -- Yazi file manager
 return {
   "mikavilpas/yazi.nvim",
+  -- The bundled yazi-plugins submodule is only for their tests. Recursing into it
+  -- aborts Lazy checkout when that gitlink is missing.
+  submodules = false,
   event = "VeryLazy",
   keys = {
     -- 👇 in this section, choose your own keymappings!

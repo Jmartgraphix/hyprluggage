@@ -30,7 +30,8 @@ packages=(
 	yazi thunar tumbler ffmpegthumbnailer thunar-volman thunar-archive-plugin file-roller catfish
 
 	# Editor
-	neovim lazygit
+	# luarocks: Mason installs the luacheck linter with `luarocks install`
+	neovim lazygit luarocks
 
 	# Screenshot & Recording
 	grim slurp satty wayfreeze wl-clipboard gpu-screen-recorder ffmpeg v4l-utils
