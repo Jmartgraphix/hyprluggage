@@ -1,0 +1,329 @@
+#!/bin/bash
+# Optional Quickshell theme switcher. Manual launch only.
+
+set -u
+
+DEFAULT_BG="#1a1b26"
+DEFAULT_FG="#c0caf5"
+DEFAULT_ACCENT="#7aa2f7"
+
+usage() {
+	cat <<'EOF'
+Usage: hypr-qs-theme [--print-manifest]
+
+Launch the experimental Quickshell theme switcher. Run it again to close.
+  --print-manifest  Write the theme manifest JSON to stdout and exit
+  -h, --help        Show this help
+EOF
+}
+
+die() {
+	printf '%s\n' "$*" >&2
+	exit 1
+}
+
+notify_missing() {
+	command -v notify-send >/dev/null 2>&1 || return 0
+	notify-send -a Hyprluggage "Quickshell is not installed" "On CachyOS/Arch: sudo pacman -S quickshell" >/dev/null 2>&1 || true
+}
+
+trim() {
+	local t="$1"
+	t="${t//$'\r'/}"
+	t="${t#"${t%%[![:space:]]*}"}"
+	t="${t%"${t##*[![:space:]]}"}"
+	printf '%s' "$t"
+}
+
+norm_hex() {
+	local h="${1:-}"
+	h="${h,,}"
+	if [[ "$h" =~ ^#[0-9a-f]{6}$ ]]; then
+		printf '%s\n' "$h"
+		return 0
+	fi
+	return 1
+}
+
+alacritty_key() {
+	local file="$1" section="$2" key="$3"
+	[[ -f "$file" ]] || return 0
+	awk -v want_section="$section" -v want_key="$key" '
+		/^[[:space:]]*\[/ {
+			line = $0
+			sub(/[[:space:]]*#.*$/, "", line)
+			gsub(/^[[:space:]]+|[[:space:]]+$/, "", line)
+			in_section = (line == want_section)
+			next
+		}
+		in_section && $0 ~ ("^[[:space:]]*" want_key "[[:space:]]*=") {
+			if (match($0, /#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]/)) {
+				print tolower(substr($0, RSTART, 7))
+				exit
+			}
+		}
+	' "$file"
+}
+
+rofi_primary() {
+	local file="$1"
+	[[ -f "$file" ]] || return 0
+	awk '$1 == "primary:" && match($0, /#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]/) {
+		print tolower(substr($0, RSTART, 7)); exit
+	}' "$file"
+}
+
+border_primary() {
+	local file="$1"
+	[[ -f "$file" ]] || return 0
+	sed -nE 's/^[[:space:]]*active_border[[:space:]]*=[[:space:]]*"rgba?\(([0-9a-fA-F]{6}).*/#\L\1/p' "$file" | head -n1
+}
+
+theme_label() {
+	local name="$1"
+	printf '%s\n' "$name" | sed -E 's/(^|-)([a-z])/\1\u\2/g; s/-/ /g'
+}
+
+get_preview() {
+	local dir="$1" wall
+	if [[ -f "$dir/preview.png" ]]; then
+		printf '%s\n' "$dir/preview.png"
+		return
+	fi
+	if [[ -f "$dir/preview.jpg" ]]; then
+		printf '%s\n' "$dir/preview.jpg"
+		return
+	fi
+	wall=$(find "$dir/backgrounds" -type f \( -name "*.jpg" -o -name "*.png" -o -name "*.webp" \) 2>/dev/null | sort -V | head -1)
+	if [[ -n "$wall" ]]; then
+		printf '%s\n' "$wall"
+		return
+	fi
+	if [[ -L "$dir/wallpaper" || -f "$dir/wallpaper" ]]; then
+		wall=$(readlink -f "$dir/wallpaper" 2>/dev/null || true)
+		if [[ -n "$wall" && -f "$wall" ]]; then
+			printf '%s\n' "$wall"
+		fi
+	fi
+}
+
+preview_for() {
+	local name="$1" dir="$2" live
+	if [[ "$name" == "dynamic" ]]; then
+		if [[ -e "$dir/wallpaper" ]]; then
+			live=$(readlink -f "$dir/wallpaper" 2>/dev/null || true)
+			if [[ -n "$live" && -f "$live" ]]; then
+				printf '%s\n' "$live"
+				return
+			fi
+		fi
+		if [[ -f "$dir/preview.png" ]]; then
+			printf '%s\n' "$dir/preview.png"
+			return
+		fi
+	fi
+	get_preview "$dir"
+}
+
+color_root() {
+	local name="$1" dir="$2"
+	if [[ "$name" == "dynamic" && ! -f "$dir/.config/alacritty/colors.toml" ]]; then
+		printf '%s\n' "$dir/baseline"
+	else
+		printf '%s\n' "$dir"
+	fi
+}
+
+wal_color() {
+	local json="$1" key="$2" value
+	[[ -f "$json" ]] || return 0
+	command -v jq >/dev/null 2>&1 || return 0
+	value=$(jq -r --arg k "$key" '.colors[$k] // empty' "$json" 2>/dev/null || true)
+	norm_hex "$value" || true
+}
+
+read_swatches() {
+	local root="$1"
+	local json="$root/.cache/wal/colors.json"
+	local alacritty="$root/.config/alacritty/colors.toml"
+	local i key value
+	local -a keys=(black red green yellow blue magenta cyan white)
+	local -a out=()
+
+	if [[ -f "$json" ]] && command -v jq >/dev/null 2>&1; then
+		for i in 0 1 2 3 4 5 6 7; do
+			value=$(wal_color "$json" "color$i")
+			if [[ -z "$value" ]]; then
+				out=()
+				break
+			fi
+			out+=("$value")
+		done
+	fi
+	if [[ ${#out[@]} -ne 8 ]]; then
+		out=()
+		for key in "${keys[@]}"; do
+			value=$(alacritty_key "$alacritty" "[colors.normal]" "$key")
+			value=$(norm_hex "$value" || true)
+			[[ -n "$value" ]] || value="$DEFAULT_FG"
+			out+=("$value")
+		done
+	fi
+	printf '%s\n' "${out[@]}"
+}
+
+theme_json() {
+	local name="$1" dir="$2"
+	local root preview label bg fg accent
+	local -a swatches=()
+	local swatch_json
+
+	root=$(color_root "$name" "$dir")
+	preview=$(preview_for "$name" "$dir")
+	label=$(theme_label "$name")
+	bg=$(alacritty_key "$root/.config/alacritty/colors.toml" "[colors.primary]" "background")
+	fg=$(alacritty_key "$root/.config/alacritty/colors.toml" "[colors.primary]" "foreground")
+	accent=$(rofi_primary "$root/.config/rofi/colors.rasi")
+	[[ -n "$accent" ]] || accent=$(border_primary "$root/.config/hypr/theme/colors.lua")
+	bg=$(norm_hex "$bg" || true)
+	fg=$(norm_hex "$fg" || true)
+	accent=$(norm_hex "$accent" || true)
+	[[ -n "$bg" ]] || bg="$DEFAULT_BG"
+	[[ -n "$fg" ]] || fg="$DEFAULT_FG"
+	[[ -n "$accent" ]] || accent="$fg"
+	[[ -n "$accent" ]] || accent="$DEFAULT_ACCENT"
+
+	mapfile -t swatches < <(read_swatches "$root")
+	swatch_json=$(printf '%s\n' "${swatches[@]}" | jq -R . | jq -s .)
+
+	jq -n \
+		--arg name "$name" \
+		--arg label "$label" \
+		--arg preview "$preview" \
+		--arg background "$bg" \
+		--arg foreground "$fg" \
+		--arg accent "$accent" \
+		--argjson swatches "$swatch_json" \
+		'{name:$name,label:$label,preview:$preview,background:$background,foreground:$foreground,accent:$accent,swatches:$swatches}'
+}
+
+resolve_repo() {
+	local helper="$HOME/.config/hypr/scripts/hyprluggage-dir"
+	if [[ -x "$helper" ]]; then
+		"$helper"
+		return
+	fi
+	printf '%s\n' "$HOME/hyprluggage"
+}
+
+build_manifest() {
+	local repo themes_dir apply current name dir
+	local -a names=()
+	local themes_json
+
+	repo=$(resolve_repo)
+	themes_dir="$repo/themes"
+	apply="$repo/install/themes/hyprluggage"
+	[[ -d "$themes_dir" ]] || die "Themes directory not found: $themes_dir"
+	command -v jq >/dev/null 2>&1 || die "jq is required to build the theme manifest"
+
+	current=$(trim "$(cat "$HOME/.config/hyprluggage/.current-theme" 2>/dev/null || true)")
+	[[ -n "$current" ]] || current="dynamic"
+
+	mapfile -t names < <(
+		for dir in "$themes_dir"/*/; do
+			[[ -d "$dir" ]] || continue
+			name=$(basename "$dir")
+			[[ "$name" == "Wallpapers" || "$name" == ".git" ]] && continue
+			[[ -d "$dir/.config" ]] || continue
+			printf '%s\n' "$name"
+		done | LC_ALL=C sort
+	)
+
+	themes_json=$(
+		for name in "${names[@]}"; do
+			theme_json "$name" "$themes_dir/$name"
+		done | jq -s .
+	)
+
+	jq -n \
+		--arg current "$current" \
+		--arg apply "$apply" \
+		--argjson themes "$themes_json" \
+		'{current:$current,apply:$apply,themes:$themes}'
+}
+
+print_manifest=0
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+	-h | --help)
+		usage
+		exit 0
+		;;
+	--print-manifest)
+		print_manifest=1
+		shift
+		;;
+	*)
+		printf 'Unknown argument: %s\n' "$1" >&2
+		usage >&2
+		exit 2
+		;;
+	esac
+done
+
+if ((print_manifest)); then
+	build_manifest
+	exit 0
+fi
+
+if ! command -v quickshell >/dev/null 2>&1; then
+	printf '%s\n' "Quickshell is not installed. On CachyOS/Arch: sudo pacman -S quickshell" >&2
+	notify_missing
+	exit 1
+fi
+
+runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+pidfile="$runtime_dir/hyprluggage-qs-theme.pid"
+
+if [[ -f "$pidfile" ]]; then
+	pid=$(trim "$(cat "$pidfile" 2>/dev/null || true)")
+	if [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; then
+		cmdline=""
+		if [[ -r "/proc/$pid/cmdline" ]]; then
+			cmdline=$(tr '\0' ' ' <"/proc/$pid/cmdline")
+		fi
+		if [[ "$cmdline" == *quickshell/hyprluggage* ]]; then
+			kill "$pid" 2>/dev/null || true
+			rm -f "$pidfile"
+			exit 0
+		fi
+	fi
+	rm -f "$pidfile"
+fi
+
+config_dir="$HOME/.config/quickshell/hyprluggage"
+if [[ ! -f "$config_dir/shell.qml" ]]; then
+	die "Quickshell config is not linked. Rerun stow (or install/stow.sh) and try again."
+fi
+
+state_home="${XDG_STATE_HOME:-$HOME/.local/state}"
+state_dir="$state_home/hyprluggage"
+manifest="$state_dir/quickshell-themes.json"
+mkdir -p "$state_dir" || die "Could not create $state_dir"
+
+tmp=$(mktemp "$state_dir/quickshell-themes.json.XXXXXX") || die "Could not write the theme manifest"
+if ! build_manifest >"$tmp"; then
+	rm -f "$tmp"
+	die "Could not build the theme manifest"
+fi
+mv -f "$tmp" "$manifest"
+
+trap 'rm -f "$pidfile"' EXIT
+
+export HYPRLUGGAGE_QS_MANIFEST="$manifest"
+quickshell -p "$config_dir" &
+pid=$!
+printf '%s\n' "$pid" >"$pidfile"
+wait "$pid"
+exit $?
