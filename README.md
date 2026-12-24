@@ -315,6 +315,16 @@ hyprluggage help            # show help
 
 Or press `Super + Ctrl + Shift + Space` for the theme picker.
 
+### Experimental: Quickshell theme switcher
+
+An optional image-picker theme switcher. hyprluggage does not install Quickshell and does not autostart it.
+
+1. Install by hand: `sudo pacman -S quickshell` (Arch/CachyOS `extra`).
+2. Launch `hypr-qs-theme` from a terminal or the app launcher. Run it again to close.
+3. Keys: Left/Right or h/l, Tab, type to filter, Enter to apply, Esc to clear the filter or close.
+
+The rofi theme switcher (`Super+Ctrl+Shift+Space`) is unchanged. Theme switches, reloads, and dynamic wallpaper changes write the color bridge file `~/.local/state/hyprluggage/quickshell-colors.json`.
+
 ### Updating Hyprluggage
 
 Releases are git tags (`vMAJOR.MINOR.PATCH`), matching the CLI `VERSION`. `hyprluggage update` fetches tags, checks out the latest (or an explicit tag), records the previous commit for one-step undo, then refreshes core packages and stow — no interactive installer prompts. If `~/.config/uwsm` is already a real folder, that refresh moves it to `~/dotfiles-backup*/.config/uwsm` before linking the shared `~/.config/uwsm/env`. `~/.config/mako/config` is created by the theme hook, and `systemctl --user enable` links under `.config/systemd/user/*.wants/` are ignored. Matugen writes the dynamic theme colors under `themes/dynamic/`; those files are not tracked. Install and update copy any missing one from `themes/dynamic/baseline`.
