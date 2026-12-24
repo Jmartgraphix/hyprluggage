@@ -68,7 +68,8 @@ QtObject {
 		colors = next
 	}
 
-	FileView {
+	// QtObject has no default property, so the reader has to be a named property.
+	property FileView colorsFile: FileView {
 		path: root.colorsPath
 		watchChanges: true
 		printErrors: false
