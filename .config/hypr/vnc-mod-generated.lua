@@ -105,9 +105,9 @@ hl.bind("CTRL + ALT + SHIFT + SPACE", hl.dsp.exec_cmd(string.format("%s/wallPick
 -- VNC: SUPER CTRL ALT + SPACE → CTRL ALT SHIFT + G
 hl.bind("CTRL + ALT + SHIFT + G", hl.dsp.exec_cmd(string.format("%s/change-theme", scrDir)), { description = "Theme random wallpaper (Super+Ctrl+Alt+Space)" })
 
--- from: hl.bind("SUPER + CTRL + SHIFT + SPACE", hl.dsp.exec_cmd(string.format("%s/hyprluggage-cmd switch", scrDir)), { description = "Theme switcher" })
+-- from: hl.bind("SUPER + CTRL + SHIFT + SPACE", hl.dsp.exec_cmd("hypr-qs-theme"), { description = "Theme switcher" })
 -- VNC: SUPER CTRL SHIFT + SPACE → CTRL ALT SHIFT + Y
-hl.bind("CTRL + ALT + SHIFT + Y", hl.dsp.exec_cmd(string.format("%s/hyprluggage-cmd switch", scrDir)), { description = "Theme switcher (Super+Ctrl+Shift+Space)" })
+hl.bind("CTRL + ALT + SHIFT + Y", hl.dsp.exec_cmd("hypr-qs-theme"), { description = "Theme switcher (Super+Ctrl+Shift+Space)" })
 
 -- from: hl.bind("SUPER + I", hl.dsp.exec_cmd(string.format("%s/hyprluggage-cmd tui", scrDir)), { description = "Theme Hyprluggage TUI" })
 -- VNC: SUPER + I → CTRL ALT + I
