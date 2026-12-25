@@ -1,9 +1,9 @@
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Widgets
 import qs.Commons
 
 Item {
@@ -16,6 +16,8 @@ Item {
 	property string applyPath: ""
 	property string filterText: ""
 	property bool manifestReady: false
+	readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || ((Quickshell.env("HOME") || "") + "/.local/state")
+	readonly property string manifestFile: Quickshell.env("HYPRLUGGAGE_QS_MANIFEST") || (stateHome + "/hyprluggage/quickshell-themes.json")
 
 	readonly property int selectedMatchIndex: matchIndices.indexOf(selectedThemeIndex)
 	readonly property var selectedTheme: (selectedThemeIndex >= 0 && selectedThemeIndex < themes.length) ? themes[selectedThemeIndex] : null
@@ -27,13 +29,16 @@ Item {
 	function themeColor(theme, key, fallback) {
 		if (theme && isHex(theme[key]))
 			return theme[key]
-		return fallback
+		return fallback || "#1a1b26"
 	}
 
 	function previewUrl(path) {
 		if (!path)
 			return ""
-		return "file://" + encodeURI(path)
+		var parts = String(path).split("/")
+		for (var i = 0; i < parts.length; i++)
+			parts[i] = encodeURIComponent(parts[i])
+		return "file://" + parts.join("/")
 	}
 
 	function focusedScreen() {
@@ -147,9 +152,10 @@ Item {
 	}
 
 	FileView {
-		path: Color.manifestPath || ""
+		id: manifestFileView
+		path: root.manifestFile
 		watchChanges: false
-		printErrors: false
+		printErrors: true
 		onLoaded: root.parseManifest(text())
 		onLoadFailed: {
 			root.themes = []
@@ -169,6 +175,7 @@ Item {
 		anchors.top: true
 		anchors.bottom: true
 		color: "transparent"
+		surfaceFormat.opaque: false
 		exclusionMode: ExclusionMode.Ignore
 		WlrLayershell.layer: WlrLayer.Overlay
 		WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
@@ -187,8 +194,8 @@ Item {
 
 		Rectangle {
 			anchors.fill: parent
-			color: Color.background
-			opacity: 0.55
+			color: ThemeColors.background || "#1a1b26"
+			opacity: 0.72
 		}
 
 		MouseArea {
@@ -291,25 +298,17 @@ Item {
 							}
 						}
 
-						Rectangle {
+						ClippingRectangle {
 							id: cardFrame
 							anchors.fill: parent
 							radius: 10
-							color: root.themeColor(card.themeData, "background", Color.background)
+							color: root.themeColor(card.themeData, "background", ThemeColors.background || "#1a1b26")
 							border.width: card.selected ? 3 : 1
-							border.color: card.selected ? Color.accent : Color.muted
+							border.color: card.selected ? (ThemeColors.accent || "#7aa2f7") : (ThemeColors.muted || "#565f89")
 
 							Item {
 								id: cardContent
 								anchors.fill: parent
-								layer.enabled: true
-								layer.smooth: true
-								layer.effect: MultiEffect {
-									maskEnabled: true
-									maskSource: cardMask
-									maskThresholdMin: 0.5
-									maskSpreadAtMin: 0.1
-								}
 
 								Image {
 									id: preview
@@ -318,8 +317,9 @@ Item {
 									visible: !card.previewFailed
 									fillMode: Image.PreserveAspectCrop
 									asynchronous: true
+									cache: true
 									source: root.previewUrl(card.previewPath)
-									sourceSize: Qt.size(Math.max(1, card.width), Math.max(1, card.height))
+									sourceSize: Qt.size(Math.max(1, Math.round(card.width)), Math.max(1, Math.round(card.height)))
 									onStatusChanged: {
 										if (status === Image.Error)
 											card.previewFailed = true
@@ -350,7 +350,7 @@ Item {
 														var sw = card.themeData.swatches
 														if (sw && swatchIndex < sw.length && root.isHex(sw[swatchIndex]))
 															return sw[swatchIndex]
-														return Color.muted
+														return ThemeColors.muted
 													}
 												}
 											}
@@ -363,7 +363,7 @@ Item {
 									anchors.right: parent.right
 									anchors.bottom: parent.bottom
 									height: 18
-									color: root.themeColor(card.themeData, "background", Color.surface)
+									color: root.themeColor(card.themeData, "background", ThemeColors.surface || "#24283b")
 
 									Row {
 										anchors.fill: parent
@@ -376,7 +376,7 @@ Item {
 												width: Math.max(4, (parent.width - (parent.spacing * Math.max(0, parent.children.length - 1))) / Math.max(1, card.themeData.swatches.length))
 												height: parent.height
 												radius: 2
-												color: root.isHex(card.themeData.swatches[index]) ? card.themeData.swatches[index] : Color.muted
+												color: root.isHex(card.themeData.swatches[index]) ? card.themeData.swatches[index] : ThemeColors.muted
 											}
 										}
 									}
@@ -385,7 +385,7 @@ Item {
 								Rectangle {
 									visible: !card.selected
 									anchors.fill: parent
-									color: Color.background
+									color: ThemeColors.background || "#1a1b26"
 									opacity: 0.42
 								}
 
@@ -397,25 +397,17 @@ Item {
 									height: 22
 									width: activeLabel.implicitWidth + 16
 									radius: 11
-									color: Color.accent
+									color: ThemeColors.accent || "#7aa2f7"
 
 									Text {
 										id: activeLabel
 										anchors.centerIn: parent
 										text: "Active"
-										color: Color.background
+										color: ThemeColors.background || "#1a1b26"
 										font.pixelSize: 11
 										font.bold: true
 									}
 								}
-							}
-
-							Rectangle {
-								id: cardMask
-								anchors.fill: parent
-								radius: 10
-								visible: false
-								layer.enabled: true
 							}
 						}
 
@@ -440,7 +432,7 @@ Item {
 				width: parent.width
 				horizontalAlignment: Text.AlignHCenter
 				elide: Text.ElideRight
-				color: Color.foreground || "#c0caf5"
+				color: ThemeColors.foreground || "#c0caf5"
 				font.pixelSize: 32
 				font.bold: true
 				text: {
@@ -459,7 +451,7 @@ Item {
 				anchors.top: themeLabel.bottom
 				anchors.topMargin: 8
 				visible: root.filterText.length > 0
-				color: Color.accent || "#7aa2f7"
+				color: ThemeColors.accent || "#7aa2f7"
 				font.pixelSize: 18
 				text: root.filterText
 			}
@@ -468,7 +460,7 @@ Item {
 				anchors.horizontalCenter: parent.horizontalCenter
 				anchors.bottom: parent.bottom
 				anchors.bottomMargin: 8
-				color: Color.muted || "#565f89"
+				color: ThemeColors.muted || "#565f89"
 				font.pixelSize: 13
 				text: "Left/Right move | type to filter | Enter apply | Esc close"
 			}

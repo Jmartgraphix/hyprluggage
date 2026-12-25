@@ -7,15 +7,27 @@ import Quickshell.Io
 // install/themes/hooks/70-quickshell.sh. Missing or invalid values keep the
 // Tokyo Night defaults below.
 //
+// Named ThemeColors because a singleton called Color collides with QML's
+// built-in color type and never receives these properties.
+//
 // The hook replaces the file with mv -f. A short-lived switcher reads colors
 // at startup, so a missed rename watch only matters if the theme changes
 // while the overlay is open. Revisit if a long-running shell is added.
 Singleton {
 	id: root
 
-	readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || ((Quickshell.env("HOME") || "") + "/.local/state")
-	readonly property string colorsPath: stateHome + "/hyprluggage/quickshell-colors.json"
-	readonly property string manifestPath: Quickshell.env("HYPRLUGGAGE_QS_MANIFEST") || ""
+	property string stateHome: ""
+	property string colorsPath: ""
+	property string manifestPath: ""
+
+	function resolvePaths() {
+		var home = Quickshell.env("HOME") || ""
+		stateHome = Quickshell.env("XDG_STATE_HOME") || (home + "/.local/state")
+		colorsPath = stateHome + "/hyprluggage/quickshell-colors.json"
+		manifestPath = Quickshell.env("HYPRLUGGAGE_QS_MANIFEST") || (stateHome + "/hyprluggage/quickshell-themes.json")
+	}
+
+	Component.onCompleted: resolvePaths()
 
 	readonly property string defaultBackground: "#1a1b26"
 	readonly property string defaultForeground: "#c0caf5"
@@ -77,9 +89,13 @@ Singleton {
 	property FileView colorsFile: FileView {
 		path: root.colorsPath
 		watchChanges: true
-		printErrors: false
+		printErrors: true
 		onLoaded: root.parse(text())
 		onFileChanged: reload()
 		onLoadFailed: root.resetDefaults()
+		onPathChanged: {
+			if (path)
+				reload()
+		}
 	}
 }
