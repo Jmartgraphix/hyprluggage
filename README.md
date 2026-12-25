@@ -315,6 +315,16 @@ hyprluggage help            # show help
 
 Or press `Super + Ctrl + Shift + Space` for the theme picker.
 
+### Experimental: Quickshell theme switcher
+
+An image-picker theme switcher. `quickshell` is installed from `install/packages.sh`. Nothing autostarts it.
+
+`Super+Ctrl+Shift+Space`, its VNC twin `Ctrl+Alt+Shift+Y`, the Waybar palette icon, the launcher `theme` command, and `hyprluggage switch` with no name open the Quickshell theme switcher. If `quickshell` is not installed, they open the rofi theme picker instead. Run `hypr-qs-theme` again to close.
+
+Keys: Left/Right or Tab, type to filter, Enter to apply, Esc to clear the filter or close. `h`/`l` move only while the filter is empty. The filter accepts punctuation such as `(`, `)`, `_`, `.` and `/`.
+
+Theme switches, reloads, and dynamic wallpaper changes write the color bridge file `~/.local/state/hyprluggage/quickshell-colors.json`.
+
 ### Updating Hyprluggage
 
 Releases are git tags (`vMAJOR.MINOR.PATCH`), matching the CLI `VERSION`. `hyprluggage update` fetches tags, checks out the latest (or an explicit tag), records the previous commit for one-step undo, then refreshes core packages and stow — no interactive installer prompts. If `~/.config/uwsm` is already a real folder, that refresh moves it to `~/dotfiles-backup*/.config/uwsm` before linking the shared `~/.config/uwsm/env`. `~/.config/mako/config` is created by the theme hook, and `systemctl --user enable` links under `.config/systemd/user/*.wants/` are ignored. Matugen writes the dynamic theme colors under `themes/dynamic/`; those files are not tracked. Install and update copy any missing one from `themes/dynamic/baseline`.

@@ -93,7 +93,7 @@
   "custom/theme": {
     "format": "󰏘",
     "tooltip-format": "Left: themes · Right: wallpapers · Middle: random",
-    "on-click": "~/.config/rofi/scripts/themePicker",
+    "on-click": "~/.local/bin/hypr-qs-theme",
     "on-click-right": "~/.config/rofi/scripts/wallPicker",
     "on-click-middle": "~/.config/waybar/scripts/random-wall"
   },

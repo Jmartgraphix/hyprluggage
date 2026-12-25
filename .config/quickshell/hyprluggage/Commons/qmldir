@@ -1,0 +1,2 @@
+module qs.Commons
+singleton ThemeColors 1.0 ThemeColors.qml
