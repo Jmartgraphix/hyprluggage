@@ -317,13 +317,13 @@ Or press `Super + Ctrl + Shift + Space` for the theme picker.
 
 ### Experimental: Quickshell theme switcher
 
-An optional image-picker theme switcher. hyprluggage does not install Quickshell and does not autostart it.
+An image-picker theme switcher. `quickshell` is installed from `install/packages.sh`. Nothing autostarts it.
 
-1. Install by hand: `sudo pacman -S quickshell` (Arch/CachyOS `extra`).
-2. Launch `hypr-qs-theme` from a terminal or the app launcher. Run it again to close.
-3. Keys: Left/Right or h/l, Tab, type to filter, Enter to apply, Esc to clear the filter or close.
+`Super+Ctrl+Shift+Space`, its VNC twin `Ctrl+Alt+Shift+Y`, the Waybar palette icon, the launcher `theme` command, and `hyprluggage switch` with no name open the Quickshell theme switcher. If `quickshell` is not installed, they open the rofi theme picker instead. Run `hypr-qs-theme` again to close.
 
-The rofi theme switcher (`Super+Ctrl+Shift+Space`) is unchanged. Theme switches, reloads, and dynamic wallpaper changes write the color bridge file `~/.local/state/hyprluggage/quickshell-colors.json`.
+Keys: Left/Right or Tab, type to filter, Enter to apply, Esc to clear the filter or close. `h`/`l` move only while the filter is empty. The filter accepts punctuation such as `(`, `)`, `_`, `.` and `/`.
+
+Theme switches, reloads, and dynamic wallpaper changes write the color bridge file `~/.local/state/hyprluggage/quickshell-colors.json`.
 
 ### Updating Hyprluggage
 
