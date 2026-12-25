@@ -1,3 +1,4 @@
+pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -5,7 +6,11 @@ import Quickshell.Io
 // Theme colors for Quickshell panels. Reads the bridge file written by
 // install/themes/hooks/70-quickshell.sh. Missing or invalid values keep the
 // Tokyo Night defaults below.
-QtObject {
+//
+// The hook replaces the file with mv -f. A short-lived switcher reads colors
+// at startup, so a missed rename watch only matters if the theme changes
+// while the overlay is open. Revisit if a long-running shell is added.
+Singleton {
 	id: root
 
 	readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || ((Quickshell.env("HOME") || "") + "/.local/state")
@@ -68,7 +73,7 @@ QtObject {
 		colors = next
 	}
 
-	// QtObject has no default property, so the reader has to be a named property.
+	// Singleton has no default property, so the reader has to be a named property.
 	property FileView colorsFile: FileView {
 		path: root.colorsPath
 		watchChanges: true
