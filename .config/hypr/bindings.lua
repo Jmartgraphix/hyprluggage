@@ -63,7 +63,7 @@ hl.bind("SUPER + SHIFT + U", hl.dsp.exec_cmd(string.format("kitty --title share 
 hl.bind("SUPER + CTRL + SPACE", hl.dsp.exec_cmd(string.format("%s/selectWall", rofiDir)), { description = "Theme Matugen apply" })
 hl.bind("SUPER + ALT + SPACE", hl.dsp.exec_cmd(string.format("%s/wallPicker", rofiDir)), { description = "Theme wallpaper picker" })
 hl.bind("SUPER + CTRL + ALT + SPACE", hl.dsp.exec_cmd(string.format("%s/change-theme", scrDir)), { description = "Theme random wallpaper" })
-hl.bind("SUPER + CTRL + SHIFT + SPACE", hl.dsp.exec_cmd(string.format("%s/hyprluggage-cmd switch", scrDir)), { description = "Theme switcher" })
+hl.bind("SUPER + CTRL + SHIFT + SPACE", hl.dsp.exec_cmd("hypr-qs-theme"), { description = "Theme switcher" })
 hl.bind("SUPER + I", hl.dsp.exec_cmd(string.format("%s/hyprluggage-cmd tui", scrDir)), { description = "Theme Hyprluggage TUI" })
 hl.bind("SUPER + ALT + I", hl.dsp.exec_cmd(string.format("%s/hyprluggage-cmd browse", scrDir)), { description = "Theme browse" })
 hl.bind("SUPER + ALT + up", hl.dsp.exec_cmd(string.format("%s/cycle-wallpaper", scrDir)), { description = "Theme wallpapers cycle" })

@@ -192,7 +192,10 @@ cmd_switch() {
 	local theme="$1"
 	local new_theme wall_icon
 
-	if [[ -z "$theme" ]]; then
+	if [[ -z "$theme" || "$theme" == "--rofi" ]]; then
+		if [[ "$theme" != "--rofi" && -x "$HOME/.local/bin/hypr-qs-theme" ]]; then
+			exec "$HOME/.local/bin/hypr-qs-theme"
+		fi
 		command -v rofi &>/dev/null || {
 			err "rofi is required"
 			exit 1
