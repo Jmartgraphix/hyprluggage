@@ -1,5 +1,5 @@
 #!/bin/bash
-# Optional Quickshell theme switcher. Manual launch only.
+# Quickshell theme switcher. Falls back to the rofi theme picker when needed.
 
 set -u
 
@@ -9,10 +9,11 @@ DEFAULT_ACCENT="#7aa2f7"
 
 usage() {
 	cat <<'EOF'
-Usage: hypr-qs-theme [--print-manifest]
+Usage: hypr-qs-theme [--print-manifest] [--no-fallback]
 
-Launch the experimental Quickshell theme switcher. Run it again to close.
+Launch the Quickshell theme switcher. Run it again to close.
   --print-manifest  Write the theme manifest JSON to stdout and exit
+  --no-fallback     Do not open the rofi theme picker if Quickshell is unavailable
   -h, --help        Show this help
 EOF
 }
@@ -254,6 +255,7 @@ build_manifest() {
 }
 
 print_manifest=0
+no_fallback=0
 while [[ $# -gt 0 ]]; do
 	case "$1" in
 	-h | --help)
@@ -262,6 +264,10 @@ while [[ $# -gt 0 ]]; do
 		;;
 	--print-manifest)
 		print_manifest=1
+		shift
+		;;
+	--no-fallback)
+		no_fallback=1
 		shift
 		;;
 	*)
@@ -277,14 +283,48 @@ if ((print_manifest)); then
 	exit 0
 fi
 
+try_fallback() {
+	local picker apply
+	((no_fallback)) && return 1
+	picker="$HOME/.config/rofi/scripts/themePicker"
+	if [[ -x "$picker" ]]; then
+		exec "$picker"
+	fi
+	apply="$(resolve_repo)/install/themes/hyprluggage"
+	if [[ -x "$apply" ]]; then
+		exec "$apply" switch --rofi
+	fi
+	return 1
+}
+
+config_dir="$HOME/.config/quickshell/hyprluggage"
 if ! command -v quickshell >/dev/null 2>&1; then
+	if try_fallback; then
+		:
+	fi
 	printf '%s\n' "Quickshell is not installed. On CachyOS/Arch: sudo pacman -S quickshell" >&2
 	notify_missing
 	exit 1
 fi
 
+if [[ ! -f "$config_dir/shell.qml" ]]; then
+	if try_fallback; then
+		:
+	fi
+	die "Quickshell config is not linked. Rerun stow (or install/stow.sh) and try again."
+fi
+
 runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 pidfile="$runtime_dir/hyprluggage-qs-theme.pid"
+lockfile="$runtime_dir/hyprluggage-qs-theme.lock"
+have_lock=0
+
+if command -v flock >/dev/null 2>&1; then
+	exec 9>"$lockfile"
+	if flock -w 5 9; then
+		have_lock=1
+	fi
+fi
 
 if [[ -f "$pidfile" ]]; then
 	pid=$(trim "$(cat "$pidfile" 2>/dev/null || true)")
@@ -296,15 +336,13 @@ if [[ -f "$pidfile" ]]; then
 		if [[ "$cmdline" == *quickshell/hyprluggage* ]]; then
 			kill "$pid" 2>/dev/null || true
 			rm -f "$pidfile"
+			if ((have_lock)); then
+				flock -u 9 || true
+			fi
 			exit 0
 		fi
 	fi
 	rm -f "$pidfile"
-fi
-
-config_dir="$HOME/.config/quickshell/hyprluggage"
-if [[ ! -f "$config_dir/shell.qml" ]]; then
-	die "Quickshell config is not linked. Rerun stow (or install/stow.sh) and try again."
 fi
 
 state_home="${XDG_STATE_HOME:-$HOME/.local/state}"
@@ -325,5 +363,8 @@ export HYPRLUGGAGE_QS_MANIFEST="$manifest"
 quickshell -p "$config_dir" &
 pid=$!
 printf '%s\n' "$pid" >"$pidfile"
+if ((have_lock)); then
+	flock -u 9 || true
+fi
 wait "$pid"
 exit $?
