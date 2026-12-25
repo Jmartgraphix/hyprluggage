@@ -1,15 +1,13 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
-import "Commons"
+import qs.Commons
 
 Item {
 	id: root
-
-	Color {
-		id: colors
-	}
 
 	property var themes: []
 	property var matchIndices: []
@@ -36,6 +34,18 @@ Item {
 		if (!path)
 			return ""
 		return "file://" + encodeURI(path)
+	}
+
+	function focusedScreen() {
+		var monitor = Hyprland.focusedMonitor
+		if (!monitor || !monitor.name)
+			return null
+		var screens = Quickshell.screens
+		for (var i = 0; i < screens.length; i++) {
+			if (screens[i].name === monitor.name)
+				return screens[i]
+		}
+		return null
 	}
 
 	function rebuildMatches() {
@@ -133,11 +143,11 @@ Item {
 	}
 
 	function isFilterChar(text) {
-		return typeof text === "string" && text.length === 1 && /^[A-Za-z0-9 -]$/.test(text)
+		return typeof text === "string" && text.length === 1 && text.charCodeAt(0) >= 32 && text.charCodeAt(0) !== 127
 	}
 
 	FileView {
-		path: colors.manifestPath
+		path: Color.manifestPath || ""
 		watchChanges: false
 		printErrors: false
 		onLoaded: root.parseManifest(text())
@@ -169,9 +179,15 @@ Item {
 		readonly property real sliceWidth: Math.min(90, Math.max(48, Math.round(width / 22)))
 		readonly property real sliceGap: 12
 
+		Component.onCompleted: {
+			var focused = root.focusedScreen()
+			if (focused)
+				panel.screen = focused
+		}
+
 		Rectangle {
 			anchors.fill: parent
-			color: colors.background
+			color: Color.background
 			opacity: 0.55
 		}
 
@@ -276,109 +292,130 @@ Item {
 						}
 
 						Rectangle {
+							id: cardFrame
 							anchors.fill: parent
 							radius: 10
-							color: root.themeColor(card.themeData, "background", colors.background)
+							color: root.themeColor(card.themeData, "background", Color.background)
 							border.width: card.selected ? 3 : 1
-							border.color: card.selected ? colors.accent : colors.muted
-							clip: true
+							border.color: card.selected ? Color.accent : Color.muted
 
-							Image {
-								id: preview
+							Item {
+								id: cardContent
 								anchors.fill: parent
-								anchors.bottomMargin: 18
-								visible: !card.previewFailed
-								fillMode: Image.PreserveAspectCrop
-								asynchronous: true
-								source: root.previewUrl(card.previewPath)
-								sourceSize: Qt.size(Math.max(1, card.width), Math.max(1, card.height))
-								onStatusChanged: {
-									if (status === Image.Error)
-										card.previewFailed = true
-									else if (status === Image.Ready)
-										card.previewFailed = false
+								layer.enabled: true
+								layer.smooth: true
+								layer.effect: MultiEffect {
+									maskEnabled: true
+									maskSource: cardMask
+									maskThresholdMin: 0.5
+									maskSpreadAtMin: 0.1
 								}
-							}
 
-							Column {
-								anchors.centerIn: parent
-								visible: card.previewFailed
-								spacing: 10
-								Repeater {
-									model: 2
-									delegate: Row {
-										required property int index
-										anchors.horizontalCenter: parent.horizontalCenter
-										spacing: 6
-										Repeater {
-											model: 4
-											delegate: Rectangle {
-												required property int index
-												readonly property int swatchIndex: parent.index * 4 + index
-												width: card.selected ? 28 : 10
-												height: width
-												radius: 4
-												color: {
-													var sw = card.themeData.swatches
-													if (sw && swatchIndex < sw.length && root.isHex(sw[swatchIndex]))
-														return sw[swatchIndex]
-													return colors.muted
+								Image {
+									id: preview
+									anchors.fill: parent
+									anchors.bottomMargin: 18
+									visible: !card.previewFailed
+									fillMode: Image.PreserveAspectCrop
+									asynchronous: true
+									source: root.previewUrl(card.previewPath)
+									sourceSize: Qt.size(Math.max(1, card.width), Math.max(1, card.height))
+									onStatusChanged: {
+										if (status === Image.Error)
+											card.previewFailed = true
+										else if (status === Image.Ready)
+											card.previewFailed = false
+									}
+								}
+
+								Column {
+									anchors.centerIn: parent
+									visible: card.previewFailed
+									spacing: 10
+									Repeater {
+										model: 2
+										delegate: Row {
+											required property int index
+											anchors.horizontalCenter: parent.horizontalCenter
+											spacing: 6
+											Repeater {
+												model: 4
+												delegate: Rectangle {
+													required property int index
+													readonly property int swatchIndex: parent.index * 4 + index
+													width: card.selected ? 28 : 10
+													height: width
+													radius: 4
+													color: {
+														var sw = card.themeData.swatches
+														if (sw && swatchIndex < sw.length && root.isHex(sw[swatchIndex]))
+															return sw[swatchIndex]
+														return Color.muted
+													}
 												}
 											}
 										}
 									}
 								}
-							}
 
-							Rectangle {
-								anchors.left: parent.left
-								anchors.right: parent.right
-								anchors.bottom: parent.bottom
-								height: 18
-								color: root.themeColor(card.themeData, "background", colors.surface)
+								Rectangle {
+									anchors.left: parent.left
+									anchors.right: parent.right
+									anchors.bottom: parent.bottom
+									height: 18
+									color: root.themeColor(card.themeData, "background", Color.surface)
 
-								Row {
-									anchors.fill: parent
-									anchors.margins: 3
-									spacing: 3
-									Repeater {
-										model: (card.themeData.swatches && card.themeData.swatches.length) ? card.themeData.swatches.length : 0
-										delegate: Rectangle {
-											required property int index
-											width: Math.max(4, (parent.width - (parent.spacing * Math.max(0, parent.children.length - 1))) / Math.max(1, card.themeData.swatches.length))
-											height: parent.height
-											radius: 2
-											color: root.isHex(card.themeData.swatches[index]) ? card.themeData.swatches[index] : colors.muted
+									Row {
+										anchors.fill: parent
+										anchors.margins: 3
+										spacing: 3
+										Repeater {
+											model: (card.themeData.swatches && card.themeData.swatches.length) ? card.themeData.swatches.length : 0
+											delegate: Rectangle {
+												required property int index
+												width: Math.max(4, (parent.width - (parent.spacing * Math.max(0, parent.children.length - 1))) / Math.max(1, card.themeData.swatches.length))
+												height: parent.height
+												radius: 2
+												color: root.isHex(card.themeData.swatches[index]) ? card.themeData.swatches[index] : Color.muted
+											}
 										}
+									}
+								}
+
+								Rectangle {
+									visible: !card.selected
+									anchors.fill: parent
+									color: Color.background
+									opacity: 0.42
+								}
+
+								Rectangle {
+									visible: card.themeData.name === root.currentName
+									anchors.top: parent.top
+									anchors.right: parent.right
+									anchors.margins: 10
+									height: 22
+									width: activeLabel.implicitWidth + 16
+									radius: 11
+									color: Color.accent
+
+									Text {
+										id: activeLabel
+										anchors.centerIn: parent
+										text: "Active"
+										color: Color.background
+										font.pixelSize: 11
+										font.bold: true
 									}
 								}
 							}
 
 							Rectangle {
-								visible: !card.selected
+								id: cardMask
 								anchors.fill: parent
-								color: colors.background
-								opacity: 0.42
-							}
-
-							Rectangle {
-								visible: card.themeData.name === root.currentName
-								anchors.top: parent.top
-								anchors.right: parent.right
-								anchors.margins: 10
-								height: 22
-								width: activeLabel.implicitWidth + 16
-								radius: 11
-								color: colors.accent
-
-								Text {
-									id: activeLabel
-									anchors.centerIn: parent
-									text: "Active"
-									color: colors.background
-									font.pixelSize: 11
-									font.bold: true
-								}
+								radius: 10
+								visible: false
+								layer.enabled: true
 							}
 						}
 
@@ -403,7 +440,7 @@ Item {
 				width: parent.width
 				horizontalAlignment: Text.AlignHCenter
 				elide: Text.ElideRight
-				color: colors.foreground
+				color: Color.foreground || "#c0caf5"
 				font.pixelSize: 32
 				font.bold: true
 				text: {
@@ -422,7 +459,7 @@ Item {
 				anchors.top: themeLabel.bottom
 				anchors.topMargin: 8
 				visible: root.filterText.length > 0
-				color: colors.accent
+				color: Color.accent || "#7aa2f7"
 				font.pixelSize: 18
 				text: root.filterText
 			}
@@ -431,7 +468,7 @@ Item {
 				anchors.horizontalCenter: parent.horizontalCenter
 				anchors.bottom: parent.bottom
 				anchors.bottomMargin: 8
-				color: colors.muted
+				color: Color.muted || "#565f89"
 				font.pixelSize: 13
 				text: "Left/Right move | type to filter | Enter apply | Esc close"
 			}
