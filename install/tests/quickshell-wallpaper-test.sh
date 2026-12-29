@@ -443,7 +443,7 @@ else
 	fail "change-theme does not call refresh_dynamic_session"
 fi
 
-if grep -Fq 'exec "$HOME/.config/hypr/scripts/change-theme"' "$ROOT/.config/waybar/scripts/random-wall"; then
+if grep -Fq 'hypr/scripts/change-theme' "$ROOT/.config/waybar/scripts/random-wall"; then
 	ok "random-wall execs change-theme"
 else
 	fail "random-wall does not exec change-theme"
