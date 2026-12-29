@@ -1,7 +1,7 @@
 #!/bin/bash
-# Build the GTK color-reload modules into ~/.local/lib/hyprluggage.
-# Running GTK apps load them through GTK_MODULES and pick up colors.css
-# without being restarted.
+# Build the GTK3 color-reload module into ~/.local/lib/hyprluggage.
+# Running GTK3 apps load it through GTK_MODULES and pick up colors.css
+# without being restarted. GTK4 has no module support.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -35,12 +35,5 @@ if [[ -f "$PREFIX/gtk-3.0/3.0.0/modules/libhyprluggage-color-reload.so" ]]; then
 		"$PREFIX/gtk-3.0/modules/libhyprluggage-color-reload.so"
 fi
 
-build_one gtk4 \
-	"$SRC/hyprluggage-color-reload-gtk4.c" \
-	"$PREFIX/gtk-4.0/4.0.0/modules/libhyprluggage-color-reload.so"
-
-if [[ -f "$PREFIX/gtk-4.0/4.0.0/modules/libhyprluggage-color-reload.so" ]]; then
-	mkdir -p "$PREFIX/gtk-4.0/modules"
-	ln -sfn "../4.0.0/modules/libhyprluggage-color-reload.so" \
-		"$PREFIX/gtk-4.0/modules/libhyprluggage-color-reload.so"
-fi
+# Drop a leftover GTK4 module from earlier builds. GTK4 never loaded it.
+rm -rf "$PREFIX/gtk-4.0"

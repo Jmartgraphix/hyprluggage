@@ -8,10 +8,16 @@ local home = os.getenv("HOME") or ""
 hl.env("MPD_HOST", home .. "/.config/mpd/socket")
 hl.env("EDITOR", "nvim")
 hl.env("GTK_THEME", "adw-gtk3-dark")
--- Live colors.css reload for GTK3/GTK4 apps such as Thunar.
--- GTK_PATH entries are the gtk-3.0 / gtk-4.0 dirs; GTK appends modules/.
-hl.env("GTK_PATH", home .. "/.local/lib/hyprluggage/gtk-3.0:" .. home .. "/.local/lib/hyprluggage/gtk-4.0")
-hl.env("GTK_MODULES", "hyprluggage-color-reload")
+-- Live colors.css reload for running GTK3 apps such as Thunar (built by install/gtk/build.sh).
+-- GTK4 has no module support. Only set this when the module exists, so GTK3 apps
+-- don't warn "Failed to load module" on machines where the build was skipped.
+local gtk_mod_dir = home .. "/.local/lib/hyprluggage/gtk-3.0"
+local f = io.open(gtk_mod_dir .. "/3.0.0/modules/libhyprluggage-color-reload.so", "r")
+if f then
+	f:close()
+	hl.env("GTK_PATH", gtk_mod_dir)
+	hl.env("GTK_MODULES", "hyprluggage-color-reload")
+end
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 

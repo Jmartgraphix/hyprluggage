@@ -65,7 +65,7 @@ Hyprluggage updates `~/.config/hyprluggage/current` and runs hooks to reload app
 
 - Terminals: kitty, ghostty, alacritty
 - UI: Hyprland, Waybar, GTK3/4, Rofi
-- GTK apps keep running and reload `colors.css` through the `hyprluggage-color-reload` module
+- GTK3 apps keep running and reload `colors.css` through the `hyprluggage-color-reload` module (GTK4 apps pick up colors on next launch)
 - Utilities: btop, cava
 - Apps: yazi, rmpc, vesktop, obsidian
 - Extras: pywalfox
