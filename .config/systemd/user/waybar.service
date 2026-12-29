@@ -6,7 +6,7 @@ PartOf=graphical-session.target
 
 [Service]
 Type=simple
-# No ExecStartPre sleep — that made Super+Shift+Space feel laggy.
+# No ExecStartPre sleep — that made the Waybar toggle (Super+Ctrl+Space) feel laggy.
 # After=graphical-session.target is enough for login ordering.
 # Wrapper applies optional host waybar-outputs (mirror excludes); else plain waybar.
 ExecStart=%h/.config/hypr/scripts/waybar-launch

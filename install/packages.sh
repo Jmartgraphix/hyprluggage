@@ -58,7 +58,7 @@ packages=(
 	gnome-keyring libsecret xorg-xhost libappindicator
 
 	# Theming
-	matugen-bin nwg-look adw-gtk-theme kvantum bibata-cursor-theme-bin imagemagick
+	matugen-bin quickshell nwg-look adw-gtk-theme kvantum bibata-cursor-theme-bin imagemagick
 	aether
 
 	# Rofi Extras

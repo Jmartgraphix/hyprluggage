@@ -1,12 +1,23 @@
 #!/bin/bash
-# Wallpaper cycling and picker for current theme
+# Wallpaper cycling and apply for the current theme
 # Usage: cycle-wallpaper [left|prev|right|next]
-#   no args    = open rofi picker
+#        cycle-wallpaper --apply <path>
+#   no args    = open the wallpaper picker (hypr-qs-theme --wallpaper)
 #   left/prev  = previous wallpaper
 #   right/next = next wallpaper
+#   --apply    = apply one file from the current theme backgrounds
 
 source "$HOME/.config/hypr/scripts/wallpaper-lib.sh"
-source "$HOME/.config/rofi/scripts/thumbcache"
+
+apply_path=""
+if [[ "${1:-}" == "--apply" ]]; then
+  apply_path="${2:-}"
+  [[ -n "$apply_path" ]] || exit 1
+fi
+
+if [[ -z "${1:-}" ]]; then
+  exec hypr-qs-theme --wallpaper
+fi
 
 THEME=$(cat "$HOME/.config/hyprluggage/.current-theme" 2>/dev/null || echo "dynamic")
 repo_dir="$("$HOME/.config/hypr/scripts/hyprluggage-dir")"
@@ -14,7 +25,7 @@ WALLDIR="$repo_dir/themes/$THEME/backgrounds"
 AWWW_PARAMS="--transition-fps 120 --transition-duration 1 --transition-bezier 0.25,0.1,0.25,1.0"
 
 if [[ "$THEME" == "dynamic" || ! -d "$WALLDIR" ]]; then
-  notify-send "Wallpaper Cycling" "Not available for '$THEME' theme.\nUse SUPER+CTRL+SPACE for dynamic wallpaper picker."
+  notify-send "Wallpaper Cycling" "Not available for '$THEME' theme.\nUse SUPER+ALT+SPACE for the wallpaper picker."
   exit 0
 fi
 
@@ -35,8 +46,11 @@ find_index() {
 INDEX=$(find_index)
 
 apply_wallpaper() {
-  local idx=$1 trans=$2 pos=$3
-  local wall="${WALLS[$idx]}"
+  local wall=$1 trans=$2 pos=$3
+  local idx=0 i
+  for i in "${!WALLS[@]}"; do
+    [[ "${WALLS[$i]}" == "$wall" ]] && idx=$i && break
+  done
   ensure_awww_daemon
   awww img "$wall" --transition-type "$trans" --transition-pos "$pos" $AWWW_PARAMS
   ln -sfn "backgrounds/$(basename "$wall")" "$repo_dir/themes/$THEME/wallpaper"
@@ -44,33 +58,29 @@ apply_wallpaper() {
   notify-send -i "$wall" "Wallpaper" "$((idx + 1))/$TOTAL"
 }
 
-if [[ -z "$1" ]]; then
-  mon_width=$(hyprctl monitors -j | jq '.[0].width // 1920')
-  cols=$(( (mon_width * 80 / 100) / 200 ))
-  ((cols < 3)) && cols=3
-  ((cols > 6)) && cols=6
-
-  menu() {
-    for i in "${!WALLS[@]}"; do
-      name=$(basename "${WALLS[$i]}")
-      [[ "${WALLS[$i]}" == "$CURRENT" ]] && name="● $name"
-      printf "%s\x00icon\x1f%s\n" "$name" "$(get_thumb "${WALLS[$i]}")"
-    done
-  }
-
-  choice=$(menu | rofi -i -dmenu -p "$THEME" \
-    -theme-str "listview{columns:$cols;} element-icon{size:16em;}" \
-    -config "$HOME/.config/rofi/custom-rofi/config-theme-picker.rasi")
-  [[ -z "$choice" ]] && exit 0
-
-  choice="${choice#● }"
-  for i in "${!WALLS[@]}"; do
-    [[ "$(basename "${WALLS[$i]}")" == "$choice" ]] && apply_wallpaper "$i" "grow" "top-right" && break
+if [[ -n "$apply_path" ]]; then
+  resolved=$(readlink -f "$apply_path" 2>/dev/null || true)
+  walldir_real=$(readlink -f "$WALLDIR")
+  if [[ -z "$resolved" || ! -f "$resolved" || "$(dirname "$resolved")" != "$walldir_real" ]]; then
+    notify-send "Wallpaper not found" "$(basename "$apply_path")"
+    exit 1
+  fi
+  found=""
+  for wall in "${WALLS[@]}"; do
+    if [[ "$(readlink -f "$wall")" == "$resolved" ]]; then
+      found="$wall"
+      break
+    fi
   done
+  if [[ -z "$found" ]]; then
+    notify-send "Wallpaper not found" "$(basename "$apply_path")"
+    exit 1
+  fi
+  apply_wallpaper "$found" "grow" "top-right"
   exit 0
 fi
 
 case "$1" in
-  prev|left) INDEX=$(( (INDEX - 1 + TOTAL) % TOTAL )); apply_wallpaper "$INDEX" "left" "top-left" ;;
-  *)         INDEX=$(( (INDEX + 1) % TOTAL )); apply_wallpaper "$INDEX" "right" "top-right" ;;
+  prev|left) INDEX=$(( (INDEX - 1 + TOTAL) % TOTAL )); apply_wallpaper "${WALLS[$INDEX]}" "left" "top-left" ;;
+  *)         INDEX=$(( (INDEX + 1) % TOTAL )); apply_wallpaper "${WALLS[$INDEX]}" "right" "top-right" ;;
 esac

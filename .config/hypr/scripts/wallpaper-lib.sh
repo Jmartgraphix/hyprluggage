@@ -46,6 +46,19 @@ current_hyprluggage_theme() {
 	cat "$HOME/.config/hyprluggage/.current-theme" 2>/dev/null || echo "dynamic"
 }
 
+# Extra session refresh after a dynamic (Matugen) recolor.
+# apply_wallpaper already reloads mako and hyprluggage; these two need a restart.
+refresh_dynamic_session() {
+	command -v restart-app &>/dev/null && restart-app swayosd-server || true
+	# nautilus needs a full restart to pick up the new GTK theme
+	if pgrep -x nautilus >/dev/null; then
+		pkill -x nautilus
+		nautilus &>/dev/null &
+		disown
+	fi
+	return 0
+}
+
 # Apply a wallpaper path. If the active theme is dynamic, also regenerate colors.
 # Returns 0 on success, 1 if the file is missing (caller reports it), 2 if
 # matugen failed (already reported here; mako and hyprluggage are not reloaded).

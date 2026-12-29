@@ -11,13 +11,13 @@ done
 # Kill nautilus (it doesn't auto-reload themes, needs restart)
 killall nautilus 2>/dev/null || true
 
-# Trigger GTK theme reload for running GTK apps (including Thunar).
-# Do NOT synthesize Escape here: if Super is still held from the theme-picker
-# chord (Super+Ctrl+Shift+Space), Escape becomes Super+Escape → powermenu.
-if command -v gsettings &>/dev/null; then
-	current_theme=$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null || echo "'adw-gtk3-dark'")
-	gsettings set org.gnome.desktop.interface gtk-theme "$(echo "$current_theme" | tr -d "'")" &>/dev/null || true
+# Build the live color-reload module if this tree was updated without a refresh.
+_gtk_build="$HOME/hyprluggage/install/gtk/build.sh"
+if [[ -x "$HOME/.config/hypr/scripts/hyprluggage-dir" ]]; then
+	_repo="$("$HOME/.config/hypr/scripts/hyprluggage-dir")"
+	[[ -x "$_repo/install/gtk/build.sh" ]] && _gtk_build="$_repo/install/gtk/build.sh"
 fi
+[[ -x "$_gtk_build" ]] && "$_gtk_build" >/dev/null 2>&1 || true
 
 command -v nwg-look &>/dev/null && nwg-look -a &>/dev/null || true
 exit 0

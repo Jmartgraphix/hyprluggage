@@ -249,10 +249,9 @@ def set_description(opts: str | None, force_desc: str | None) -> str | None:
 # (orig_mod_key, KEY.upper()) -> (mods, new_key|None, description|None)
 EXPLICIT = {
     ("SUPER", "SPACE"): (["CTRL", "ALT"], None, None),
-    ("SUPER SHIFT", "SPACE"): (["CTRL", "ALT", "SHIFT"], "W", "Toggle waybar (Super+Shift+Space)"),
-    ("SUPER CTRL", "SPACE"): (["CTRL", "ALT", "SHIFT"], "T", "Theme Matugen apply (Super+Ctrl+Space)"),
-    ("SUPER ALT", "SPACE"): (["CTRL", "ALT", "SHIFT"], "SPACE", "Theme wallpaper picker (Super+Alt+Space)"),
-    ("SUPER CTRL SHIFT", "SPACE"): (["CTRL", "ALT", "SHIFT"], "Y", "Theme switcher (Super+Ctrl+Shift+Space)"),
+    ("SUPER SHIFT", "SPACE"): (["CTRL", "ALT", "SHIFT"], "Y", "Theme switcher (Super+Shift+Space)"),
+    ("SUPER CTRL", "SPACE"): (["CTRL", "ALT", "SHIFT"], "W", "Toggle waybar (Super+Ctrl+Space)"),
+    ("SUPER ALT", "SPACE"): (["CTRL", "ALT", "SHIFT"], "SPACE", "Wallpaper picker (Super+Alt+Space)"),
     ("SUPER CTRL ALT", "SPACE"): (["CTRL", "ALT", "SHIFT"], "G", "Theme random wallpaper (Super+Ctrl+Alt+Space)"),
 
     ("SUPER CTRL", "A"): (["CTRL", "ALT", "SHIFT"], "F6", "Gemini (VNC)"),
@@ -281,7 +280,6 @@ EXPLICIT = {
 
     ("SUPER ALT", "LEFT"): (["CTRL", "ALT", "SHIFT"], "left", "Theme previous wallpaper (Super+Alt+Left)"),
     ("SUPER ALT", "RIGHT"): (["CTRL", "ALT", "SHIFT"], "right", "Theme next wallpaper (Super+Alt+Right)"),
-    ("SUPER ALT", "UP"): (["CTRL", "ALT", "SHIFT"], "up", "Theme wallpapers cycle (Super+Alt+Up)"),
 
     ("SUPER SHIFT", "LEFT"): (["CTRL", "ALT", "SHIFT"], "H", "Move window left (VNC)"),
     ("SUPER SHIFT", "RIGHT"): (["CTRL", "ALT", "SHIFT"], "L", "Move window right (VNC)"),
@@ -507,8 +505,7 @@ for label, pat in [
     ("Launcher", r'CTRL \+ ALT \+ SPACE'),
     ("Browser", r'CTRL \+ ALT \+ B"'),
     ("Theme switcher", r"Theme switcher"),
-    ("Matugen", r"Theme Matugen"),
-    ("Wall picker", r"Theme wallpaper picker"),
+    ("Wall picker", r"Wallpaper picker"),
     ("Random wallpaper", r"Theme random wallpaper"),
     ("Theme browse", r"Theme browse"),
     ("Waybar", r"Toggle waybar"),

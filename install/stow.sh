@@ -170,6 +170,10 @@ else
         source "$DOTFILES/install/themes/dynamic-seed.sh"
         ensure_dynamic_seed "$DOTFILES"
     fi
+    # GTK apps load this module to recolor in place after a theme switch.
+    if [[ -x "$DOTFILES/install/gtk/build.sh" ]]; then
+        "$DOTFILES/install/gtk/build.sh" || info "GTK color-reload module build failed"
+    fi
     # mako/config is untracked; the theme hook (hooks/10-mako.sh) owns it.
     # Seed it from the current theme, or dynamic, if it is missing.
     if [[ ! -e "$HOME/.config/mako/config" ]]; then

@@ -3,6 +3,12 @@
 
 source "$HOME/.config/hypr/scripts/wallpaper-lib.sh"
 
+apply_path=""
+if [[ "${1:-}" == "--apply" ]]; then
+	apply_path="${2:-}"
+	[[ -n "$apply_path" ]] || exit 1
+fi
+
 current_theme=$(current_hyprluggage_theme)
 if [[ "$current_theme" != "dynamic" ]]; then
 	notify-send "Theme Locked" "Switch to Dynamic first"
@@ -33,6 +39,25 @@ menu() {
 	done | sort
 }
 
+apply_selected() {
+	local wp="$1" choice="$2" rc=0
+	# Sets the wallpaper and hyprlock link, runs matugen with -p <repo>,
+	# reloads mako and hyprluggage. Matugen must never run without -p.
+	apply_wallpaper "$wp" "${awww_params[@]}" || rc=$?
+	if ((rc == 1)); then
+		notify-send "Wallpaper failed" "$choice"
+	fi
+	((rc == 0)) || exit 1   # rc 2: apply_wallpaper already said "Matugen failed"
+	refresh_dynamic_session
+
+	notify-send -i "$wp" "Dynamic" "Colors from wallpaper"
+}
+
+if [[ -n "$apply_path" ]]; then
+	apply_selected "$apply_path" "$(basename "$apply_path")"
+	exit 0
+fi
+
 ensure_awww_daemon
 
 choice=$(menu | rofi -i -dmenu -p "" -config ~/.config/rofi/custom-rofi/config-wallpaper.rasi)
@@ -41,23 +66,7 @@ choice=$(menu | rofi -i -dmenu -p "" -config ~/.config/rofi/custom-rofi/config-w
 # find and apply selected wallpaper
 for wp in "${wallpapers[@]}"; do
 	if [[ "$(basename "$wp")" == "$choice" ]]; then
-		# Sets the wallpaper and hyprlock link, runs matugen with -p <repo>,
-		# reloads mako and hyprluggage. Matugen must never run without -p.
-		rc=0
-		apply_wallpaper "$wp" "${awww_params[@]}" || rc=$?
-		if ((rc == 1)); then
-			notify-send "Wallpaper failed" "$choice"
-		fi
-		((rc == 0)) || exit 1   # rc 2: apply_wallpaper already said "Matugen failed"
-		command -v restart-app &>/dev/null && restart-app swayosd-server || true
-
-		# nautilus needs full restart to pick up new gtk theme
-		pgrep -x nautilus >/dev/null && (
-			pkill -x nautilus
-			nautilus &>/dev/null &
-		)
-
-		notify-send -i "$wp" "Dynamic" "Colors from wallpaper"
+		apply_selected "$wp" "$choice"
 		break
 	fi
 done

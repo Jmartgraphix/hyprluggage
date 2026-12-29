@@ -280,7 +280,7 @@ After installation:
    ```bash
    hyprluggage switch
    ```
-   Or press `Super + Ctrl + Shift + Space` for the interactive picker
+   Or press `Super + Shift + Space` for the interactive picker
 3. **Explore keybindings:** Press `Super + K` to see all available shortcuts
 4. **Customize:** Edit configs in `~/.config/` - they won't be overwritten
 5. **Switch themes anytime:** Use `hyprluggage switch` or the TUI (`Super + I`). The TUI also has **Choose Shell** and **Choose Terminal** (Super+Return / tmux only; system menus stay on Kitty).
@@ -313,7 +313,19 @@ hyprluggage uninstall       # delete themes, or remove theme config
 hyprluggage help            # show help
 ```
 
-Or press `Super + Ctrl + Shift + Space` for the theme picker.
+Or press `Super + Shift + Space` for the theme picker.
+
+### Experimental: Quickshell theme switcher
+
+An image-picker theme switcher. `quickshell` is installed from `install/packages.sh`. Nothing autostarts it.
+
+`Super+Shift+Space`, its VNC twin `Ctrl+Alt+Shift+Y`, the Waybar palette icon, the launcher `theme` command, and `hyprluggage switch` with no name open the Quickshell theme switcher. If `quickshell` is not installed, they open the rofi theme picker instead. Run `hypr-qs-theme` again to close. `Super+Ctrl+Space` toggles Waybar.
+
+`Super+Alt+Space`, its VNC twin `Ctrl+Alt+Shift+Space`, Waybar palette right-click, and the launcher `Wallpaper` command open one wallpaper picker. On a static theme it lists that theme's backgrounds first, then `~/Wallpapers`. On `dynamic` it lists only `~/Wallpapers`, and the badge says `Recolors desktop`; otherwise the badge says `Wallpaper only`. `hypr-qs-theme --dynamic` is an alias for the same picker. If `quickshell` is missing, those open the rofi `wallPicker`. Opening a different picker mode closes the one already open and starts the new mode. `Super+Ctrl+Alt+Space` and Waybar palette middle-click pick a random wallpaper on any theme. On a static theme that includes the theme's own backgrounds. Colors regenerate only on `dynamic`.
+
+Keys: Left/Right or Tab, type to filter, Enter to apply, Esc to clear the filter or close. `h`/`l` move only while the filter is empty. The filter matches the shown name or file name, not the folder path. The filter accepts punctuation such as `(`, `)`, `_`, `.` and `/`.
+
+Theme switches, reloads, and dynamic wallpaper changes write the color bridge file `~/.local/state/hyprluggage/quickshell-colors.json`.
 
 ### Updating Hyprluggage
 
@@ -356,7 +368,7 @@ git -C ~/hyprluggage checkout -- themes/dynamic
 hyprluggage update
 ```
 
-This resets the dynamic colors to the shipped baseline. Re-apply your wallpaper to regenerate them: `Super + Ctrl + Space` (pick a wallpaper) or `Super + Ctrl + Alt + Space` (random). New colors stay out of git from now on.
+This resets the dynamic colors to the shipped baseline. Re-apply your wallpaper to regenerate them: `Super + Alt + Space` (pick a wallpaper) or `Super + Ctrl + Alt + Space` (random). New colors stay out of git from now on.
 
 An untracked `home/` folder in the repo (`?? home/` in `git status`) is Matugen output left by those older versions. Check that it holds only `themes/dynamic` files (`find ~/hyprluggage/home -type f | grep -v /themes/dynamic/` prints nothing), then delete `~/hyprluggage/home`, and `~/home` if it is a symlink into it.
 
@@ -451,9 +463,9 @@ Remove an Aether theme like any other: open the TUI with `Super + I` and choose 
 | `Alt + ,` | Clipboard history (Enter copies, Ctrl+Delete removes one, Alt+Delete wipes) |
 | `Alt + .` | Emoji Picker |
 | `Super + Ctrl + B` | Power Profiles |
-| `Super + Ctrl + Space` | Matugen Theme |
+| `Super + Ctrl + Space` | Toggle Waybar |
 | `Super + Alt + Space` | Wallpaper Picker |
-| `Super + Ctrl + Shift + Space` | Theme Switcher |
+| `Super + Shift + Space` | Theme Switcher |
 | `Super + I` | Hyprluggage TUI |
 | `Super + Alt + I` | Browse Themes |
 
@@ -521,7 +533,7 @@ Remove an Aether theme like any other: open the TUI with `Super + I` and choose 
 
 | Key | Action |
 |-----|--------|
-| `Super + Ctrl + Alt + Space` | Random Wallpaper + Colors |
+| `Super + Ctrl + Alt + Space` | Random Wallpaper |
 | `Super + Alt + Left/Right` | Cycle Wallpapers |
 
 </details>

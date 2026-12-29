@@ -1,0 +1,3 @@
+#!/bin/bash
+# Launcher entry for the theme switcher. hypr-qs-theme falls back to rofi.
+exec "$HOME/.local/bin/hypr-qs-theme"

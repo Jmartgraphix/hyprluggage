@@ -47,10 +47,10 @@ hyprluggage rollback        # undo the last update
 
 | Shortcut | Action |
 |----------|--------|
-| `Super + Ctrl + Shift + Space` | Theme switcher |
-| `Super + Ctrl + Space` | Matugen (colors from wallpaper) |
+| `Super + Shift + Space` | Theme switcher |
+| `Super + Ctrl + Space` | Toggle Waybar |
 | `Super + Alt + Space` | Wallpaper picker |
-| `Super + Ctrl + Alt + Space` | Random wallpaper + colors |
+| `Super + Ctrl + Alt + Space` | Random wallpaper |
 | `Super + Alt + Left/Right` | Cycle wallpapers |
 | `Super + Backspace` | Toggle terminal transparency |
 | `Super + Ctrl + Backspace` | Toggle focus/vibe mode |
@@ -65,6 +65,7 @@ Hyprluggage updates `~/.config/hyprluggage/current` and runs hooks to reload app
 
 - Terminals: kitty, ghostty, alacritty
 - UI: Hyprland, Waybar, GTK3/4, Rofi
+- GTK3 apps keep running and reload `colors.css` through the `hyprluggage-color-reload` module (GTK4 apps pick up colors on next launch)
 - Utilities: btop, cava
 - Apps: yazi, rmpc, vesktop, obsidian
 - Extras: pywalfox
