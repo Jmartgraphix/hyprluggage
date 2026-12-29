@@ -8,6 +8,10 @@ local home = os.getenv("HOME") or ""
 hl.env("MPD_HOST", home .. "/.config/mpd/socket")
 hl.env("EDITOR", "nvim")
 hl.env("GTK_THEME", "adw-gtk3-dark")
+-- Live colors.css reload for GTK3/GTK4 apps such as Thunar.
+-- GTK_PATH entries are the gtk-3.0 / gtk-4.0 dirs; GTK appends modules/.
+hl.env("GTK_PATH", home .. "/.local/lib/hyprluggage/gtk-3.0:" .. home .. "/.local/lib/hyprluggage/gtk-4.0")
+hl.env("GTK_MODULES", "hyprluggage-color-reload")
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 
