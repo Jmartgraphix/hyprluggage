@@ -35,12 +35,7 @@ if [[ "$CURRENT_THEME" == "dynamic" ]]; then
 		--transition-bezier 0.25,0.1,0.25,1.0 || exit 1   # apply_wallpaper reports matugen failures
 
 	# Extra session refresh for dynamic (apply_wallpaper already reloads hyprluggage).
-	command -v restart-app &>/dev/null && restart-app swayosd-server || true
-	pgrep -x nautilus >/dev/null && (
-		pkill -x nautilus
-		nautilus &>/dev/null &
-		disown
-	)
+	refresh_dynamic_session
 
 	notify-send -i "$CURRENT_WALLPAPER" "Dynamic" "Colors from wallpaper"
 	exit 0

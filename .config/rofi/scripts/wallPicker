@@ -48,7 +48,12 @@ apply_selected() {
 		exit 1
 	fi
 	apply_wallpaper "$wp" "${awww_params[@]}" || exit 1   # apply_wallpaper reports matugen failures
-	notify-send -i "$wp" "Wallpaper" "$choice"
+	if [[ "$(current_hyprluggage_theme)" == "dynamic" ]]; then
+		refresh_dynamic_session
+		notify-send -i "$wp" "Dynamic" "Colors from wallpaper"
+	else
+		notify-send -i "$wp" "Wallpaper" "$choice"
+	fi
 }
 
 if [[ -n "$apply_path" ]]; then

@@ -263,10 +263,10 @@ if grep -q -- "--transition-type center" "$APPLY_LOG" && grep -q -- "--transitio
 else
 	fail "wallPicker --apply transition args: $(cat "$APPLY_LOG")"
 fi
-if grep -q "Wallpaper" "$NOTIFY_LOG"; then
-	ok "wallPicker --apply notifies Wallpaper"
+if grep -q "Colors from wallpaper" "$NOTIFY_LOG"; then
+	ok "wallPicker --apply notifies Dynamic on the dynamic theme"
 else
-	fail "wallPicker --apply did not notify Wallpaper"
+	fail "wallPicker --apply did not notify Dynamic"
 fi
 
 printf '%s\n' "kanagawa" >"$H/.config/hyprluggage/.current-theme"
@@ -421,6 +421,27 @@ else
 fi
 rm -rf "$H/Wallpapers"
 mv "$H/Wallpapers.bak" "$H/Wallpapers"
+
+if grep -Fq 'refresh_dynamic_session()' "$ROOT/.config/hypr/scripts/wallpaper-lib.sh"; then
+	ok "wallpaper-lib.sh defines refresh_dynamic_session"
+else
+	fail "wallpaper-lib.sh does not define refresh_dynamic_session"
+fi
+if grep -Fq 'refresh_dynamic_session' "$ROOT/.config/rofi/scripts/wallPicker"; then
+	ok "wallPicker calls refresh_dynamic_session"
+else
+	fail "wallPicker does not call refresh_dynamic_session"
+fi
+if grep -Fq 'refresh_dynamic_session' "$ROOT/.config/rofi/scripts/selectWall"; then
+	ok "selectWall calls refresh_dynamic_session"
+else
+	fail "selectWall does not call refresh_dynamic_session"
+fi
+if grep -Fq 'refresh_dynamic_session' "$ROOT/.config/hypr/scripts/change-theme"; then
+	ok "change-theme calls refresh_dynamic_session"
+else
+	fail "change-theme does not call refresh_dynamic_session"
+fi
 
 if ((fails)); then
 	echo "$fails failed"

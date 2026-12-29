@@ -48,13 +48,7 @@ apply_selected() {
 		notify-send "Wallpaper failed" "$choice"
 	fi
 	((rc == 0)) || exit 1   # rc 2: apply_wallpaper already said "Matugen failed"
-	command -v restart-app &>/dev/null && restart-app swayosd-server || true
-
-	# nautilus needs full restart to pick up new gtk theme
-	pgrep -x nautilus >/dev/null && (
-		pkill -x nautilus
-		nautilus &>/dev/null &
-	)
+	refresh_dynamic_session
 
 	notify-send -i "$wp" "Dynamic" "Colors from wallpaper"
 }
