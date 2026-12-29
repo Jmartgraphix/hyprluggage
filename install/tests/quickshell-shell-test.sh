@@ -252,13 +252,9 @@ chmod +x "$T/stubbin/quickshell"
 ln -sf "$T/stubbin/quickshell" "$T/bin/quickshell"
 
 rm -f "$ipc_calls" "$qs_calls"
-HOME="$H" XDG_STATE_HOME="$H/.local/state" XDG_RUNTIME_DIR="$T/runtime" PATH="$T/stubbin:$PATH_STUB" bash "$QS_THEME" &
-theme_pid=$!
-sleep 0.5
-kill "$theme_pid" 2>/dev/null || true
-wait "$theme_pid" 2>/dev/null || true
+HOME="$H" XDG_STATE_HOME="$H/.local/state" XDG_RUNTIME_DIR="$T/runtime" PATH="$T/stubbin:$PATH_STUB" bash "$QS_THEME" || true
 
-if grep -q 'shell summon theme' "$ipc_calls" && ! grep -q quickshell "$qs_calls" 2>/dev/null; then
+if grep -q 'shell summon theme' "$ipc_calls" && [[ ! -s "$qs_calls" ]]; then
 	ok "hypr-qs-theme calls summon theme without starting quickshell"
 else
 	fail "hypr-qs-theme resident theme path (ipc=$(cat "$ipc_calls" 2>/dev/null); qs=$(cat "$qs_calls" 2>/dev/null))"
