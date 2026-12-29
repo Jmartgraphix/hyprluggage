@@ -406,7 +406,7 @@ if [[ -d "$SESSION_UNIT_SRC" ]]; then
         mako.service cliphist.service \
         wl-clip-persist.service awww.service swayosd.service polkit-gnome-agent.service \
         kdeconnectd.service kdeconnect-indicator.service \
-        hyprluggage-omacal-theme.service; do
+        hyprluggage-omacal-theme.service hyprluggage-shell.service; do
         link_session_unit "$f"
     done
 fi
@@ -442,6 +442,7 @@ if systemctl --user daemon-reload &>/dev/null; then
         /usr/bin/pkill -f 'wl-paste --watch cliphist store' 2>/dev/null || true
         sleep 0.4
         systemctl --user start hyprluggage-session.target &>/dev/null || true
+        systemctl --user start hyprluggage-shell.service &>/dev/null || true
     fi
 else
     warn "hyprluggage-session: systemd --user not available yet (enable after first graphical login)"

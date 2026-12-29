@@ -1,0 +1,55 @@
+#!/bin/bash
+# Send an IPC call to the resident hyprluggage shell. Does not start it.
+set -u
+
+quiet=0
+if [[ "${1:-}" == "-q" ]]; then quiet=1; shift; fi
+
+fail() {
+	((quiet)) && exit 0
+	printf '%s\n' "$2" >&2
+	exit "$1"
+}
+
+(($# >= 2)) || fail 1 "Usage: hypr-shell [-q] <target> <method> [args...]"
+
+runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+pidfile="$runtime_dir/hyprluggage-shell.pid"
+socket="$runtime_dir/hyprluggage-shell.sock"
+limit="${HYPR_SHELL_IPC_TIMEOUT:-1s}"
+
+pid=""
+[[ -r "$pidfile" ]] && read -r pid <"$pidfile"
+[[ "$pid" =~ ^[0-9]+$ && -r "/proc/$pid/environ" ]] || fail 1 "hypr-shell is not running"
+grep -qzx 'HYPRLUGGAGE_QS_MODE=resident' "/proc/$pid/environ" 2>/dev/null || fail 1 "hypr-shell is not running"
+
+request="$*"
+if [[ -S "$socket" ]] && command -v socat >/dev/null 2>&1 && [[ "$request" != *$'\x1e'* && "$request" != *$'\x1f'* ]]; then
+	IFS=
+	reply=$(printf '%s\x1e' "$request" | timeout --kill-after=1s "$limit" socat -t 86400 - "UNIX-CONNECT:$socket" 2>&1)
+	unset IFS
+	if [[ "$reply" == OK$'\x1f'*$'\x1e'* ]]; then
+		out="${reply#OK$'\x1f'}"
+		out="${out%$'\x1e'*}"
+		((quiet)) || [[ -z "$out" ]] || printf '%s\n' "$out"
+		exit 0
+	elif [[ "$reply" == SKIP$'\x1e'* || "$reply" == *" E connect("* ]]; then
+		:
+	else
+		fail 3 "hypr-shell is not responding"
+	fi
+fi
+
+out=$(timeout --kill-after=1s "$limit" quickshell ipc --pid "$pid" call -- "$@" 2>/dev/null)
+status=$?
+case "$status" in
+0) ;;
+124 | 137) fail 3 "hypr-shell is not responding" ;;
+*) fail 1 "hypr-shell is not running" ;;
+esac
+case "$out" in
+"Target not found." | "Function not found." | "Too few arguments provided"* | "Too many arguments provided"* | "Not ready to accept queries yet"*)
+	fail 1 "$out" ;;
+esac
+((quiet)) || [[ -z "$out" ]] || printf '%s\n' "$out"
+exit 0

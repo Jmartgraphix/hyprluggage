@@ -146,5 +146,13 @@ if ! jq -n \
 	rm -f "$tmp"
 	exit 0
 fi
-mv -f "$tmp" "$out" || rm -f "$tmp"
+if mv -f "$tmp" "$out"; then
+	shell_ipc="$HOME/.local/bin/hypr-shell"
+	if [[ -x "$shell_ipc" ]]; then
+		payload=$(jq -c . "$out" 2>/dev/null) || payload=""
+		[[ -n "$payload" ]] && "$shell_ipc" -q shell applyColors "$payload" >/dev/null 2>&1 || true
+	fi
+else
+	rm -f "$tmp"
+fi
 exit 0

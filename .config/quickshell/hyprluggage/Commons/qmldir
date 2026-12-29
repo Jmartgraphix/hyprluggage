@@ -1,3 +1,4 @@
 module qs.Commons
 singleton ThemeColors 1.0 ThemeColors.qml
+singleton ShellExec 1.0 ShellExec.qml
 ImageCarousel 1.0 ImageCarousel.qml

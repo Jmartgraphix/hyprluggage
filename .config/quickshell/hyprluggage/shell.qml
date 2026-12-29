@@ -1,25 +1,26 @@
 import QtQuick
 import Quickshell
 
-// On-demand hyprluggage shell. More panels can be added here later.
-// Launch with `hypr-qs-theme`; nothing autostarts this config.
+// hyprluggage Quickshell. The resident unit sets HYPRLUGGAGE_QS_MODE=resident.
+// hypr-qs-theme still starts this on demand with theme or wallpaper.
 ShellRoot {
 	id: shell
 
 	readonly property string mode: Quickshell.env("HYPRLUGGAGE_QS_MODE") || "theme"
+	readonly property bool resident: mode === "resident"
 
 	Loader {
 		active: true
-		sourceComponent: shell.mode === "theme" ? themeComponent : wallpaperComponent
+		sourceComponent: shell.resident ? hostComponent : (shell.mode === "theme" ? themeComponent : wallpaperComponent)
 	}
 
+	Component { id: hostComponent; ShellHost {} }
 	Component {
 		id: themeComponent
-		ThemeSwitcher {}
+		ThemeSwitcher { onClosed: Qt.quit() }
 	}
-
 	Component {
 		id: wallpaperComponent
-		WallpaperPicker {}
+		WallpaperPicker { onClosed: Qt.quit() }
 	}
 }
