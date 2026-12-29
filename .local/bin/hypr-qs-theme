@@ -9,7 +9,7 @@ DEFAULT_ACCENT="#7aa2f7"
 
 usage() {
 	cat <<'EOF'
-Usage: hypr-qs-theme [--dynamic | --wallpaper] [--print-manifest | --print-wallpapers] [--no-fallback]
+Usage: hypr-qs-theme [--dynamic | --wallpaper] [--print-manifest | --print-wallpapers] [--no-fallback] [--on-demand]
 
 Launch a Quickshell picker. Run the same mode again to close.
   --dynamic           Alias for the wallpaper picker
@@ -17,6 +17,7 @@ Launch a Quickshell picker. Run the same mode again to close.
   --print-manifest    Write the theme manifest JSON to stdout and exit
   --print-wallpapers  Write the wallpaper manifest JSON to stdout and exit
   --no-fallback       Do not open a rofi picker if Quickshell is unavailable
+  --on-demand         Force the on-demand picker (skip the resident shell)
   -h, --help          Show this help
 EOF
 }
@@ -301,7 +302,7 @@ count_wallpaper_choices() {
 build_wallpaper_manifest() {
 	local mode="$1"
 	local wallpaper_dir="$HOME/Wallpapers"
-	local apply theme theme_label_text current path label effect walldir
+	local apply theme theme_label_text current label effect walldir
 	local -a paths=()
 	local theme_json='[]'
 	local walls_json='[]'
@@ -320,14 +321,15 @@ build_wallpaper_manifest() {
 		walldir=$(theme_backgrounds_dir "$theme")
 		if [[ -d "$walldir" ]]; then
 			theme_json=$(
-				find "$walldir" -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.png" -o -iname "*.jpeg" -o -iname "*.webp" \) -printf '%f\n' |
+				find "$walldir" -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.png" -o -iname "*.jpeg" -o -iname "*.webp" \) -print |
 					sort -V |
-					while read -r label; do
-						[[ -n "$label" ]] || continue
-						path="$walldir/$label"
-						jq -n --arg path "$path" --arg label "$label" --arg thumb "$path" --arg section "$theme_label_text" \
-							'{path:$path,label:$label,thumb:$thumb,source:"theme",section:$section}'
-					done | jq -s .
+					jq -R -s --arg section "$theme_label_text" '
+						split("\n") | map(select(length > 0)) | map(
+							. as $path |
+							($path | split("/") | last) as $label |
+							{path: $path, label: $label, thumb: $path, source: "theme", section: $section}
+						)
+					'
 			)
 			[[ -n "$theme_json" ]] || theme_json='[]'
 		fi
@@ -341,12 +343,14 @@ build_wallpaper_manifest() {
 	fi
 
 	walls_json=$(
-		for path in "${paths[@]}"; do
-			[[ -n "$path" ]] || continue
-			label="${path#"$wallpaper_dir"/}"
-			jq -n --arg path "$path" --arg label "$label" --arg thumb "$path" \
-				'{path:$path,label:$label,thumb:$thumb,source:"wallpapers",section:"Wallpapers"}'
-		done | jq -s .
+		printf '%s\n' "${paths[@]}" |
+			jq -R -s --arg dir "$wallpaper_dir" '
+				split("\n") | map(select(length > 0)) | map(
+					. as $path |
+					($path | if startswith($dir + "/") then .[($dir | length + 1):] else . end) as $label |
+					{path: $path, label: $label, thumb: $path, source: "wallpapers", section: "Wallpapers"}
+				)
+			'
 	)
 	[[ -n "$walls_json" ]] || walls_json='[]'
 
@@ -365,6 +369,7 @@ build_wallpaper_manifest() {
 print_manifest=0
 print_wallpapers=0
 no_fallback=0
+on_demand=0
 mode="theme"
 while [[ $# -gt 0 ]]; do
 	case "$1" in
@@ -390,6 +395,10 @@ while [[ $# -gt 0 ]]; do
 		;;
 	--no-fallback)
 		no_fallback=1
+		shift
+		;;
+	--on-demand)
+		on_demand=1
 		shift
 		;;
 	*)
@@ -482,6 +491,34 @@ release_lock() {
 	fi
 }
 
+on_demand_live=0
+if [[ -f "$pidfile" ]]; then
+	_od_pid=$(trim "$(cat "$pidfile" 2>/dev/null || true)")
+	if [[ "$_od_pid" =~ ^[0-9]+$ ]] && kill -0 "$_od_pid" 2>/dev/null; then
+		on_demand_live=1
+	fi
+fi
+
+shell_ipc="$HOME/.local/bin/hypr-shell"
+resident=0
+if (( ! on_demand )) && [[ -x "$shell_ipc" && "$on_demand_live" == 0 ]]; then
+	active=$("$shell_ipc" shell active 2>/dev/null)
+	case $? in
+	0)
+		if [[ "$active" == "$mode" ]]; then
+			"$shell_ipc" -q shell hide
+			release_lock
+			exit 0
+		fi
+		resident=1
+		;;
+	3)
+		release_lock
+		exit 1
+		;;
+	esac
+fi
+
 if [[ -f "$pidfile" ]]; then
 	pid=$(trim "$(cat "$pidfile" 2>/dev/null || true)")
 	if [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; then
@@ -529,6 +566,19 @@ else
 	fi
 	mv -f "$tmp" "$manifest"
 	export HYPRLUGGAGE_QS_WALLPAPERS="$manifest"
+fi
+
+if ((resident)); then
+	reply=$("$shell_ipc" shell summon "$mode" 2>/dev/null)
+	status=$?
+	if ((status == 0)) && [[ "$reply" == "ok" ]]; then
+		release_lock
+		exit 0
+	fi
+	if ((status == 3)); then
+		release_lock
+		exit 1
+	fi
 fi
 
 trap 'rm -f "$pidfile" "$modefile"' EXIT

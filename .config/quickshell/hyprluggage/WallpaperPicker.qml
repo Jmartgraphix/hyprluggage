@@ -6,6 +6,8 @@ import qs.Commons
 Item {
 	id: root
 
+	signal closed()
+
 	property var wallpapers: []
 	property var items: []
 	property string currentPath: ""
@@ -56,7 +58,7 @@ Item {
 	}
 
 	function closePicker() {
-		Qt.quit()
+		closed()
 	}
 
 	function applyItem(item) {

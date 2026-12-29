@@ -6,6 +6,8 @@ import qs.Commons
 Item {
 	id: root
 
+	signal closed()
+
 	property var themes: []
 	property var items: []
 	property string currentName: ""
@@ -49,7 +51,7 @@ Item {
 	}
 
 	function closeSwitcher() {
-		Qt.quit()
+		closed()
 	}
 
 	function applyItem(item) {

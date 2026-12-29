@@ -594,6 +594,21 @@ cmd_doctor() {
 		doctor_warn "unit $session_unit not enabled"
 	fi
 
+	if command -v quickshell &>/dev/null && [[ ! -e "$HOME/.config/hyprluggage/shell.off" ]]; then
+		shell_unit=hyprluggage-shell.service
+		if systemctl --user is-active --quiet "$shell_unit" 2>/dev/null; then
+			doctor_ok "unit $shell_unit"
+		elif systemctl --user is-failed --quiet "$shell_unit" 2>/dev/null; then
+			if pgrep -x Hyprland >/dev/null 2>&1; then
+				doctor_warn "unit $shell_unit failed (reset-failed and start, or touch shell.off to opt out)"
+			else
+				doctor_warn "unit $shell_unit failed"
+			fi
+		elif pgrep -x Hyprland >/dev/null 2>&1; then
+			doctor_warn "unit $shell_unit inactive while Hyprland is running"
+		fi
+	fi
+
 	# ── wayvnc config ────────────────────────────────────────────────────
 	local wayvnc_cfg="${XDG_CONFIG_HOME:-$HOME/.config}/wayvnc/config"
 	if [[ -f "$wayvnc_cfg" ]]; then

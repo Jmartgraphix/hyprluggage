@@ -1,0 +1,35 @@
+#!/bin/bash
+# Start the resident hyprluggage Quickshell shell. systemd supervises it.
+set -u
+
+config_dir="$HOME/.config/quickshell/hyprluggage"
+runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/hyprluggage"
+mkdir -p "$state_dir"
+
+# Only one resident shell. quickshell -n is not used: an on-demand picker
+# of the same config would make it exit 0.
+pidfile="$runtime_dir/hyprluggage-shell.pid"
+old=""
+[[ -r "$pidfile" ]] && read -r old <"$pidfile"
+if [[ "$old" =~ ^[0-9]+$ ]] && grep -qzx 'HYPRLUGGAGE_QS_MODE=resident' "/proc/$old/environ" 2>/dev/null; then
+	echo "hypr-shell-run: a resident shell is already running" >&2
+	exit 0
+fi
+
+# After a rollback to a release without the host, do not start a picker.
+if [[ ! -f "$config_dir/ShellHost.qml" ]]; then
+	echo "hypr-shell-run: $config_dir/ShellHost.qml is missing" >&2
+	exit 0
+fi
+
+rm -f "$runtime_dir/hyprluggage-shell.sock"
+printf '%s\n' "$$" >"$pidfile"
+
+export HYPRLUGGAGE_QS_MODE=resident
+unset HYPRLUGGAGE_QS_MANIFEST HYPRLUGGAGE_QS_WALLPAPERS
+export MALLOC_CONF="${MALLOC_CONF:-narenas:2,tcache_max:4096,background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:0,thp:never}"
+export QS_DISABLE_FILE_WATCHER=1 QS_NO_RELOAD_POPUP=1 QS_DISABLE_CRASH_HANDLER=1
+export QS_DROP_EXPENSIVE_FONTS=1
+
+exec quickshell -p "$config_dir"

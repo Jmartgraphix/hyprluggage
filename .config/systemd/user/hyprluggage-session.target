@@ -14,6 +14,7 @@ Wants=swayosd.service
 Wants=polkit-gnome-agent.service
 Wants=kdeconnectd.service
 Wants=kdeconnect-indicator.service
+Wants=hyprluggage-shell.service
 
 [Install]
 WantedBy=graphical-session.target

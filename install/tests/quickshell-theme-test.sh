@@ -18,6 +18,11 @@ ok() { echo "OK: $*"; }
 hex='^#[0-9a-f]{6}$'
 
 mkdir -p "$H/.config/hypr/scripts" "$H/.config/hyprluggage" "$H/.local/state/hyprluggage" "$H/.local/bin" "$T/bin" "$T/runtime"
+cat >"$T/bin/rofi" <<'EOF'
+#!/bin/bash
+exit 0
+EOF
+chmod +x "$T/bin/rofi"
 cp "$ROOT/.config/hypr/scripts/hyprluggage-dir" "$H/.config/hypr/scripts/hyprluggage-dir"
 chmod +x "$H/.config/hypr/scripts/hyprluggage-dir"
 printf '%s\n' "$ROOT" >"$H/.local/state/hyprluggage/dir"
@@ -78,7 +83,7 @@ run_hook() {
 	mkdir -p "$H/.config/hyprluggage" "$H/.local/state/hyprluggage"
 	ln -sfn "$root" "$H/.config/hyprluggage/current"
 	printf '%s\n' "$theme" >"$H/.config/hyprluggage/.current-theme"
-	if ! HOME="$H" XDG_STATE_HOME="$H/.local/state" CURRENT_LINK="$H/.config/hyprluggage/current" bash "$HOOK"; then
+	if ! HOME="$H" XDG_STATE_HOME="$H/.local/state" XDG_RUNTIME_DIR="$T/runtime" CURRENT_LINK="$H/.config/hyprluggage/current" bash "$HOOK"; then
 		fail "70-quickshell.sh exited non-zero for $theme"
 		return
 	fi

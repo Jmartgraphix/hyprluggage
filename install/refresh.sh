@@ -41,3 +41,10 @@ if [[ -f "$DOTFILES/install/themes/omacal.sh" ]]; then
 	source "$DOTFILES/install/themes/omacal.sh"
 	ensure_omacal_theme_unit "$DOTFILES" || true
 fi
+
+# Resident Quickshell shell. The unit is pulled in by hyprluggage-session.target.
+if [[ -f "$DOTFILES/.config/systemd/user/hyprluggage-shell.service" ]] && systemctl --user daemon-reload &>/dev/null; then
+	if systemctl --user is-active -q hyprluggage-session.target; then
+		systemctl --user restart hyprluggage-shell.service &>/dev/null || true
+	fi
+fi

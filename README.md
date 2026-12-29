@@ -233,7 +233,7 @@ The installer will:
 3. **Set up system services:**
    - MPD (music daemon)
    - Greetd (display manager; session via `hyprluggage-session`, which runs hw-ensure then Hyprland). The installer asks about autologin; desktop defaults to yes, laptop to the greeter. Autologin stores keyring secrets unencrypted. A password login unlocks an encrypted keyring with that password. Idle lock stays off.
-   - `hyprluggage-session.target` — Waybar, Mako, swayosd, awww, clipboard helpers, polkit agent, KDE Connect (restart on crash; `WantedBy=graphical-session.target`)
+   - `hyprluggage-session.target` — Waybar, Mako, swayosd, awww, clipboard helpers, polkit agent, KDE Connect, resident Quickshell shell (restart on crash; `WantedBy=graphical-session.target`)
    - wayvnc + clipboard bridge, and sunshine-mod-bridge when Sunshine is installed (user units)
    - sshd, only if you say yes. Password login is then turned off; use an SSH key. A non-interactive install leaves the service as it is.
    - ufw allow rules for SSH, and for LocalSend, KDE Connect, and Steam Remote Play from the connected LAN. Port 5900 is left to a source-limited Gatwy rule.
@@ -315,13 +315,13 @@ hyprluggage help            # show help
 
 Or press `Super + Shift + Space` for the theme picker.
 
-### Experimental: Quickshell theme switcher
+### Experimental: Quickshell shell and pickers
 
-An image-picker theme switcher. `quickshell` is installed from `install/packages.sh`. Nothing autostarts it.
+`quickshell` is installed from `install/packages.sh`. A resident shell runs as `hyprluggage-shell.service` (started with the session). Theme and wallpaper pickers open inside it. Touch `~/.config/hyprluggage/shell.off` and log out to turn the resident shell off; everything then uses the older on-demand picker and rofi fallbacks. Before rolling back to a release before 3.6.0, run `systemctl --user stop hyprluggage-shell`.
 
-`Super+Shift+Space`, its VNC twin `Ctrl+Alt+Shift+Y`, the Waybar palette icon, the launcher `theme` command, and `hyprluggage switch` with no name open the Quickshell theme switcher. If `quickshell` is not installed, they open the rofi theme picker instead. Run `hypr-qs-theme` again to close. `Super+Ctrl+Space` toggles Waybar.
+`Super+Shift+Space`, its VNC twin `Ctrl+Alt+Shift+Y`, the Waybar palette icon, the launcher `theme` command, and `hyprluggage switch` with no name open the Quickshell theme switcher. `hypr-qs-theme` tries the resident shell first, then an on-demand picker, then rofi if `quickshell` is missing. Run the same shortcut or `hypr-qs-theme` again to close. `Super+Ctrl+Space` toggles Waybar.
 
-`Super+Alt+Space`, its VNC twin `Ctrl+Alt+Shift+Space`, Waybar palette right-click, and the launcher `Wallpaper` command open one wallpaper picker. On a static theme it lists that theme's backgrounds first, then `~/Wallpapers`. On `dynamic` it lists only `~/Wallpapers`, and the badge says `Recolors desktop`; otherwise the badge says `Wallpaper only`. `hypr-qs-theme --dynamic` is an alias for the same picker. If `quickshell` is missing, those open the rofi `wallPicker`. Opening a different picker mode closes the one already open and starts the new mode. `Super+Ctrl+Alt+Space` and Waybar palette middle-click pick a random wallpaper on any theme. On a static theme that includes the theme's own backgrounds. Colors regenerate only on `dynamic`.
+`Super+Alt+Space`, its VNC twin `Ctrl+Alt+Shift+Space`, Waybar palette right-click, and the launcher `Wallpaper` command open the wallpaper picker. On a static theme it lists that theme's backgrounds first, then `~/Wallpapers`. On `dynamic` it lists only `~/Wallpapers`, and the badge says `Recolors desktop`; otherwise the badge says `Wallpaper only`. `hypr-qs-theme --dynamic` is an alias for the same picker. Opening a different picker mode replaces the one already open. `Super+Ctrl+Alt+Space` and Waybar palette middle-click pick a random wallpaper on any theme. On a static theme that includes the theme's own backgrounds. Colors regenerate only on `dynamic`. Use `hypr-qs-theme --on-demand` to force the old on-demand picker for debugging.
 
 Keys: Left/Right or Tab, type to filter, Enter to apply, Esc to clear the filter or close. `h`/`l` move only while the filter is empty. The filter matches the shown name or file name, not the folder path. The filter accepts punctuation such as `(`, `)`, `_`, `.` and `/`.
 

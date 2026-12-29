@@ -129,3 +129,18 @@ jobs:
       - uses: actions/checkout@v4
       - name: Run helper test
         run: bash install/tests/appimage-helper-test.sh
+
+  quickshell:
+    name: quickshell
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install test dependencies
+        run: sudo apt-get update && sudo apt-get install -y jq socat
+      - name: Run quickshell tests
+        run: |
+          set -euo pipefail
+          bash install/tests/quickshell-theme-test.sh
+          bash install/tests/quickshell-wallpaper-test.sh
+          bash install/tests/quickshell-shell-test.sh
+          bash install/tests/gtk-color-reload-test.sh

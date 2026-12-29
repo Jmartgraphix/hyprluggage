@@ -10,9 +10,8 @@ import Quickshell.Io
 // Named ThemeColors because a singleton called Color collides with QML's
 // built-in color type and never receives these properties.
 //
-// The hook replaces the file with mv -f. A short-lived switcher reads colors
-// at startup, so a missed rename watch only matters if the theme changes
-// while the overlay is open. Revisit if a long-running shell is added.
+// The hook replaces the file with mv -f. The resident shell reads colors at
+// startup and accepts live updates over IPC (applyColors / reloadColors).
 Singleton {
 	id: root
 
@@ -40,6 +39,7 @@ Singleton {
 	property color muted: defaultMuted
 	property var colors: []
 	property string theme: ""
+	property bool pushed: false
 
 	function isHex(value) {
 		return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value)
@@ -83,13 +83,31 @@ Singleton {
 		colors = next
 	}
 
+	function reloadColors() {
+		pushed = false
+		if (colorsFile.path)
+			colorsFile.reload()
+	}
+
+	function applyColors(raw) {
+		var data
+		try { data = JSON.parse(raw) } catch (e) { return false }
+		if (!data || typeof data !== "object" || !isHex(data.background))
+			return false
+		pushed = true
+		parse(raw)
+		return true
+	}
+
 	// Singleton has no default property, so the reader has to be a named property.
 	property FileView colorsFile: FileView {
 		path: root.colorsPath
-		watchChanges: true
+		watchChanges: false
 		printErrors: false
-		onLoaded: root.parse(text())
-		onFileChanged: reload()
+		onLoaded: {
+			if (!root.pushed)
+				root.parse(text())
+		}
 		onLoadFailed: function(error) {
 			if (error !== FileViewError.FileNotFound)
 				console.warn("ThemeColors: could not read", path, FileViewError.toString(error))
