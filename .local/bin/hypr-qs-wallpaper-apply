@@ -1,0 +1,17 @@
+#!/bin/bash
+# Apply a wallpaper chosen in the Quickshell picker through the existing rofi scripts.
+
+set -u
+
+mode="${1:-}"
+path="${2:-}"
+
+if [[ "$mode" != "dynamic" && "$mode" != "wallpaper" ]] || [[ -z "$path" ]]; then
+	printf 'Usage: hypr-qs-wallpaper-apply <dynamic|wallpaper> <path>\n' >&2
+	exit 2
+fi
+
+if [[ "$mode" == "dynamic" ]]; then
+	exec "$HOME/.config/rofi/scripts/selectWall" --apply "$path"
+fi
+exec "$HOME/.config/rofi/scripts/wallPicker" --apply "$path"

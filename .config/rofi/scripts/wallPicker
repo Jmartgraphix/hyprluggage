@@ -4,6 +4,12 @@
 source "$HOME/.config/hypr/scripts/wallpaper-lib.sh"
 source "$HOME/.config/rofi/scripts/thumbcache"
 
+apply_path=""
+if [[ "${1:-}" == "--apply" ]]; then
+	apply_path="${2:-}"
+	[[ -n "$apply_path" ]] || exit 1
+fi
+
 wallpaper_dir="$HOME/Wallpapers"
 awww_params=(
 	--transition-fps 120
@@ -35,6 +41,21 @@ menu() {
 	done
 }
 
+apply_selected() {
+	local wp="$1" choice="$2"
+	if [[ ! -f "$wp" ]]; then
+		notify-send "Wallpaper not found" "$choice"
+		exit 1
+	fi
+	apply_wallpaper "$wp" "${awww_params[@]}" || exit 1   # apply_wallpaper reports matugen failures
+	notify-send -i "$wp" "Wallpaper" "$choice"
+}
+
+if [[ -n "$apply_path" ]]; then
+	apply_selected "$apply_path" "${apply_path#"$wallpaper_dir"/}"
+	exit 0
+fi
+
 # No notify before open (steals focus). No ${var%%$'\0'*} (bash NUL wipe bug).
 
 choice=$(menu | "$HOME/.config/rofi/scripts/rofi-dmenu.sh" \
@@ -42,11 +63,4 @@ choice=$(menu | "$HOME/.config/rofi/scripts/rofi-dmenu.sh" \
 
 [[ -z "$choice" ]] && exit 0
 
-wp="$wallpaper_dir/$choice"
-if [[ ! -f "$wp" ]]; then
-	notify-send "Wallpaper not found" "$choice"
-	exit 1
-fi
-
-apply_wallpaper "$wp" "${awww_params[@]}" || exit 1   # apply_wallpaper reports matugen failures
-notify-send -i "$wp" "Wallpaper" "$choice"
+apply_selected "$wallpaper_dir/$choice" "$choice"

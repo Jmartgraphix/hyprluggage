@@ -1,2 +1,2 @@
 #!/bin/bash
-exec "$HOME/.config/rofi/scripts/wallPicker" "$@"
+exec "$HOME/.local/bin/hypr-qs-theme" --wallpaper "$@"

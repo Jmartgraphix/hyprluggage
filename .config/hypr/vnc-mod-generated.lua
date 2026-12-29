@@ -93,13 +93,13 @@ hl.bind("CTRL + ALT + SHIFT + D", hl.dsp.exec_cmd(string.format("kitty --title s
 -- VNC: SUPER SHIFT + U → CTRL ALT SHIFT + P
 hl.bind("CTRL + ALT + SHIFT + P", hl.dsp.exec_cmd(string.format("kitty --title share -e %s/fileshare clipboard", scrDir)), { description = "Share clipboard (VNC)" })
 
--- from: hl.bind("SUPER + CTRL + SPACE", hl.dsp.exec_cmd(string.format("%s/selectWall", rofiDir)), { description = "Theme Matugen apply" })
+-- from: hl.bind("SUPER + CTRL + SPACE", hl.dsp.exec_cmd("hypr-qs-theme --dynamic"), { description = "Theme Matugen apply" })
 -- VNC: SUPER CTRL + SPACE → CTRL ALT SHIFT + T
-hl.bind("CTRL + ALT + SHIFT + T", hl.dsp.exec_cmd(string.format("%s/selectWall", rofiDir)), { description = "Theme Matugen apply (Super+Ctrl+Space)" })
+hl.bind("CTRL + ALT + SHIFT + T", hl.dsp.exec_cmd("hypr-qs-theme --dynamic"), { description = "Theme Matugen apply (Super+Ctrl+Space)" })
 
--- from: hl.bind("SUPER + ALT + SPACE", hl.dsp.exec_cmd(string.format("%s/wallPicker", rofiDir)), { description = "Theme wallpaper picker" })
+-- from: hl.bind("SUPER + ALT + SPACE", hl.dsp.exec_cmd("hypr-qs-theme --wallpaper"), { description = "Theme wallpaper picker" })
 -- VNC: SUPER ALT + SPACE → CTRL ALT SHIFT + SPACE
-hl.bind("CTRL + ALT + SHIFT + SPACE", hl.dsp.exec_cmd(string.format("%s/wallPicker", rofiDir)), { description = "Theme wallpaper picker (Super+Alt+Space)" })
+hl.bind("CTRL + ALT + SHIFT + SPACE", hl.dsp.exec_cmd("hypr-qs-theme --wallpaper"), { description = "Theme wallpaper picker (Super+Alt+Space)" })
 
 -- from: hl.bind("SUPER + CTRL + ALT + SPACE", hl.dsp.exec_cmd(string.format("%s/change-theme", scrDir)), { description = "Theme random wallpaper" })
 -- VNC: SUPER CTRL ALT + SPACE → CTRL ALT SHIFT + G

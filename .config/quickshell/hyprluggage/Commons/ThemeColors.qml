@@ -18,13 +18,11 @@ Singleton {
 
 	property string stateHome: ""
 	property string colorsPath: ""
-	property string manifestPath: ""
 
 	function resolvePaths() {
 		var home = Quickshell.env("HOME") || ""
 		stateHome = Quickshell.env("XDG_STATE_HOME") || (home + "/.local/state")
 		colorsPath = stateHome + "/hyprluggage/quickshell-colors.json"
-		manifestPath = Quickshell.env("HYPRLUGGAGE_QS_MANIFEST") || (stateHome + "/hyprluggage/quickshell-themes.json")
 	}
 
 	Component.onCompleted: resolvePaths()
@@ -89,10 +87,14 @@ Singleton {
 	property FileView colorsFile: FileView {
 		path: root.colorsPath
 		watchChanges: true
-		printErrors: true
+		printErrors: false
 		onLoaded: root.parse(text())
 		onFileChanged: reload()
-		onLoadFailed: root.resetDefaults()
+		onLoadFailed: function(error) {
+			if (error !== FileViewError.FileNotFound)
+				console.warn("ThemeColors: could not read", path, FileViewError.toString(error))
+			root.resetDefaults()
+		}
 		onPathChanged: {
 			if (path)
 				reload()

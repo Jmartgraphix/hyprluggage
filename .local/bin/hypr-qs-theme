@@ -9,12 +9,15 @@ DEFAULT_ACCENT="#7aa2f7"
 
 usage() {
 	cat <<'EOF'
-Usage: hypr-qs-theme [--print-manifest] [--no-fallback]
+Usage: hypr-qs-theme [--dynamic | --wallpaper] [--print-manifest | --print-wallpapers] [--no-fallback]
 
-Launch the Quickshell theme switcher. Run it again to close.
-  --print-manifest  Write the theme manifest JSON to stdout and exit
-  --no-fallback     Do not open the rofi theme picker if Quickshell is unavailable
-  -h, --help        Show this help
+Launch a Quickshell picker. Run the same mode again to close.
+  --dynamic           Open the dynamic/Matugen wallpaper picker
+  --wallpaper         Open the wallpaper picker
+  --print-manifest    Write the theme manifest JSON to stdout and exit
+  --print-wallpapers  Write the wallpaper manifest JSON to stdout and exit
+  --no-fallback       Do not open a rofi picker if Quickshell is unavailable
+  -h, --help          Show this help
 EOF
 }
 
@@ -254,16 +257,88 @@ build_manifest() {
 		'{current:$current,apply:$apply,themes:$themes}'
 }
 
+notify_wallpapers_missing() {
+	command -v notify-send >/dev/null 2>&1 || return 0
+	(
+		action=$(notify-send -A "open=Get Wallpapers" --wait "No Wallpapers Found" "Add images to ~/Wallpapers to use dynamic theming")
+		[[ "$action" == "open" ]] && xdg-open "https://github.com/Jmartgraphix/Wallpapers"
+	) >/dev/null 2>&1 &
+}
+
+current_wallpaper() {
+	local lib="$HOME/.config/hypr/scripts/wallpaper-lib.sh"
+	if [[ -f "$lib" ]]; then
+		# awww_current_image prints the path awww is showing.
+		# shellcheck source=/dev/null
+		source "$lib"
+		awww_current_image
+	fi
+}
+
+build_wallpaper_manifest() {
+	local mode="$1"
+	local wallpaper_dir="$HOME/Wallpapers"
+	local apply theme current path label
+	local -a paths=()
+	local walls_json
+
+	command -v jq >/dev/null 2>&1 || die "jq is required to build the wallpaper manifest"
+	apply="$HOME/.local/bin/hypr-qs-wallpaper-apply"
+	theme=$(trim "$(cat "$HOME/.config/hyprluggage/.current-theme" 2>/dev/null || true)")
+	[[ -n "$theme" ]] || theme="dynamic"
+	current=$(current_wallpaper || true)
+	current=$(trim "$current")
+
+	if [[ -d "$wallpaper_dir" ]]; then
+		mapfile -t paths < <(
+			find "$wallpaper_dir" -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.gif" \) -print |
+				LC_ALL=C sort
+		)
+	fi
+
+	walls_json=$(
+		for path in "${paths[@]}"; do
+			[[ -n "$path" ]] || continue
+			label="${path#"$wallpaper_dir"/}"
+			jq -n --arg path "$path" --arg label "$label" --arg thumb "$path" \
+				'{path:$path,label:$label,thumb:$thumb}'
+		done | jq -s .
+	)
+	[[ -n "$walls_json" ]] || walls_json='[]'
+
+	jq -n \
+		--arg mode "$mode" \
+		--arg theme "$theme" \
+		--arg current "$current" \
+		--arg apply "$apply" \
+		--argjson wallpapers "$walls_json" \
+		'{mode:$mode,theme:$theme,current:$current,apply:$apply,wallpapers:$wallpapers}'
+}
+
 print_manifest=0
+print_wallpapers=0
 no_fallback=0
+mode="theme"
 while [[ $# -gt 0 ]]; do
 	case "$1" in
 	-h | --help)
 		usage
 		exit 0
 		;;
+	--dynamic)
+		mode="dynamic"
+		shift
+		;;
+	--wallpaper)
+		mode="wallpaper"
+		shift
+		;;
 	--print-manifest)
 		print_manifest=1
+		shift
+		;;
+	--print-wallpapers)
+		print_wallpapers=1
 		shift
 		;;
 	--no-fallback)
@@ -283,9 +358,31 @@ if ((print_manifest)); then
 	exit 0
 fi
 
+if ((print_wallpapers)); then
+	if [[ "$mode" == "theme" ]]; then
+		mode="wallpaper"
+	fi
+	build_wallpaper_manifest "$mode"
+	exit 0
+fi
+
 try_fallback() {
 	local picker apply
 	((no_fallback)) && return 1
+	if [[ "$mode" == "dynamic" ]]; then
+		picker="$HOME/.config/rofi/scripts/selectWall"
+		if [[ -x "$picker" ]]; then
+			exec "$picker"
+		fi
+		return 1
+	fi
+	if [[ "$mode" == "wallpaper" ]]; then
+		picker="$HOME/.config/rofi/scripts/wallPicker"
+		if [[ -x "$picker" ]]; then
+			exec "$picker"
+		fi
+		return 1
+	fi
 	picker="$HOME/.config/rofi/scripts/themePicker"
 	if [[ -x "$picker" ]]; then
 		exec "$picker"
@@ -296,6 +393,26 @@ try_fallback() {
 	fi
 	return 1
 }
+
+if [[ "$mode" == "dynamic" ]]; then
+	theme=$(trim "$(cat "$HOME/.config/hyprluggage/.current-theme" 2>/dev/null || true)")
+	[[ -n "$theme" ]] || theme="dynamic"
+	if [[ "$theme" != "dynamic" ]]; then
+		command -v notify-send >/dev/null 2>&1 && notify-send "Theme Locked" "Switch to Dynamic first" >/dev/null 2>&1 || true
+		exit 0
+	fi
+fi
+
+if [[ "$mode" != "theme" ]]; then
+	wallpaper_count=0
+	if [[ -d "$HOME/Wallpapers" ]]; then
+		wallpaper_count=$(find "$HOME/Wallpapers" -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.gif" \) -print | wc -l)
+	fi
+	if ((wallpaper_count == 0)); then
+		notify_wallpapers_missing
+		exit 1
+	fi
+fi
 
 config_dir="$HOME/.config/quickshell/hyprluggage"
 if ! command -v quickshell >/dev/null 2>&1; then
@@ -316,6 +433,7 @@ fi
 
 runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 pidfile="$runtime_dir/hyprluggage-qs-theme.pid"
+modefile="$runtime_dir/hyprluggage-qs-theme.mode"
 lockfile="$runtime_dir/hyprluggage-qs-theme.lock"
 have_lock=0
 
@@ -326,6 +444,13 @@ if command -v flock >/dev/null 2>&1; then
 	fi
 fi
 
+release_lock() {
+	if ((have_lock)); then
+		flock -u 9 || true
+		have_lock=0
+	fi
+}
+
 if [[ -f "$pidfile" ]]; then
 	pid=$(trim "$(cat "$pidfile" 2>/dev/null || true)")
 	if [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; then
@@ -334,37 +459,63 @@ if [[ -f "$pidfile" ]]; then
 			cmdline=$(tr '\0' ' ' <"/proc/$pid/cmdline")
 		fi
 		if [[ "$cmdline" == *quickshell/hyprluggage* ]]; then
+			old_mode=$(trim "$(cat "$modefile" 2>/dev/null || true)")
+			[[ -n "$old_mode" ]] || old_mode="theme"
 			kill "$pid" 2>/dev/null || true
-			rm -f "$pidfile"
-			if ((have_lock)); then
-				flock -u 9 || true
+			for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+				kill -0 "$pid" 2>/dev/null || break
+				sleep 0.05
+			done
+			rm -f "$pidfile" "$modefile"
+			if [[ "$old_mode" == "$mode" ]]; then
+				release_lock
+				exit 0
 			fi
-			exit 0
 		fi
 	fi
-	rm -f "$pidfile"
+	rm -f "$pidfile" "$modefile"
 fi
 
 state_home="${XDG_STATE_HOME:-$HOME/.local/state}"
 state_dir="$state_home/hyprluggage"
-manifest="$state_dir/quickshell-themes.json"
 mkdir -p "$state_dir" || die "Could not create $state_dir"
 
-tmp=$(mktemp "$state_dir/quickshell-themes.json.XXXXXX") || die "Could not write the theme manifest"
-if ! build_manifest >"$tmp"; then
-	rm -f "$tmp"
-	die "Could not build the theme manifest"
+if [[ "$mode" == "theme" ]]; then
+	manifest="$state_dir/quickshell-themes.json"
+	tmp=$(mktemp "$state_dir/quickshell-themes.json.XXXXXX") || die "Could not write the theme manifest"
+	if ! build_manifest >"$tmp"; then
+		rm -f "$tmp"
+		die "Could not build the theme manifest"
+	fi
+	mv -f "$tmp" "$manifest"
+	export HYPRLUGGAGE_QS_MANIFEST="$manifest"
+else
+	manifest="$state_dir/quickshell-wallpapers.json"
+	tmp=$(mktemp "$state_dir/quickshell-wallpapers.json.XXXXXX") || die "Could not write the wallpaper manifest"
+	if ! build_wallpaper_manifest "$mode" >"$tmp"; then
+		rm -f "$tmp"
+		die "Could not build the wallpaper manifest"
+	fi
+	mv -f "$tmp" "$manifest"
+	export HYPRLUGGAGE_QS_WALLPAPERS="$manifest"
 fi
-mv -f "$tmp" "$manifest"
 
-trap 'rm -f "$pidfile"' EXIT
+trap 'rm -f "$pidfile" "$modefile"' EXIT
 
-export HYPRLUGGAGE_QS_MANIFEST="$manifest"
+export HYPRLUGGAGE_QS_MODE="$mode"
+started=$SECONDS
 quickshell -p "$config_dir" &
 pid=$!
 printf '%s\n' "$pid" >"$pidfile"
-if ((have_lock)); then
-	flock -u 9 || true
-fi
+printf '%s\n' "$mode" >"$modefile"
+release_lock
 wait "$pid"
-exit $?
+status=$?
+if ((status != 0 && status != 143 && SECONDS - started < 3)); then
+	trap - EXIT
+	rm -f "$pidfile" "$modefile"
+	if try_fallback; then
+		:
+	fi
+fi
+exit "$status"

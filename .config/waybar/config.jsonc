@@ -94,7 +94,7 @@
     "format": "󰏘",
     "tooltip-format": "Left: themes · Right: wallpapers · Middle: random",
     "on-click": "~/.local/bin/hypr-qs-theme",
-    "on-click-right": "~/.config/rofi/scripts/wallPicker",
+    "on-click-right": "~/.local/bin/hypr-qs-theme --wallpaper",
     "on-click-middle": "~/.config/waybar/scripts/random-wall"
   },
   "custom/brightness": {

@@ -321,6 +321,8 @@ An image-picker theme switcher. `quickshell` is installed from `install/packages
 
 `Super+Ctrl+Shift+Space`, its VNC twin `Ctrl+Alt+Shift+Y`, the Waybar palette icon, the launcher `theme` command, and `hyprluggage switch` with no name open the Quickshell theme switcher. If `quickshell` is not installed, they open the rofi theme picker instead. Run `hypr-qs-theme` again to close.
 
+`Super+Ctrl+Space` and its VNC twin `Ctrl+Alt+Shift+T` open the Quickshell dynamic wallpaper picker (`hypr-qs-theme --dynamic`). It stays locked unless the current theme is `dynamic`. `Super+Alt+Space`, its VNC twin `Ctrl+Alt+Shift+Space`, Waybar palette right-click, and the launcher `Wallpaper` command open the wallpaper picker (`hypr-qs-theme --wallpaper`). If `quickshell` is missing, those open the matching rofi picker. Opening a different picker mode closes the one already open and starts the new mode.
+
 Keys: Left/Right or Tab, type to filter, Enter to apply, Esc to clear the filter or close. `h`/`l` move only while the filter is empty. The filter accepts punctuation such as `(`, `)`, `_`, `.` and `/`.
 
 Theme switches, reloads, and dynamic wallpaper changes write the color bridge file `~/.local/state/hyprluggage/quickshell-colors.json`.
