@@ -12,7 +12,7 @@ usage() {
 Usage: hypr-qs-theme [--dynamic | --wallpaper] [--print-manifest | --print-wallpapers] [--no-fallback]
 
 Launch a Quickshell picker. Run the same mode again to close.
-  --dynamic           Open the dynamic/Matugen wallpaper picker
+  --dynamic           Alias for the wallpaper picker
   --wallpaper         Open the wallpaper picker
   --print-manifest    Write the theme manifest JSON to stdout and exit
   --print-wallpapers  Write the wallpaper manifest JSON to stdout and exit
@@ -275,19 +275,63 @@ current_wallpaper() {
 	fi
 }
 
+theme_backgrounds_dir() {
+	local theme="$1" repo
+	repo=$(resolve_repo)
+	printf '%s\n' "$repo/themes/$theme/backgrounds"
+}
+
+count_wallpaper_choices() {
+	local theme="$1"
+	local wallpaper_dir="$HOME/Wallpapers"
+	local walldir count=0
+
+	if [[ "$theme" != "dynamic" ]]; then
+		walldir=$(theme_backgrounds_dir "$theme")
+		if [[ -d "$walldir" ]]; then
+			count=$(find "$walldir" -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.png" -o -iname "*.jpeg" -o -iname "*.webp" \) -print | wc -l)
+		fi
+	fi
+	if [[ -d "$wallpaper_dir" ]]; then
+		count=$((count + $(find "$wallpaper_dir" -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.gif" \) -print | wc -l)))
+	fi
+	printf '%s\n' "$count"
+}
+
 build_wallpaper_manifest() {
 	local mode="$1"
 	local wallpaper_dir="$HOME/Wallpapers"
-	local apply theme current path label
+	local apply theme theme_label_text current path label effect walldir
 	local -a paths=()
-	local walls_json
+	local theme_json='[]'
+	local walls_json='[]'
 
 	command -v jq >/dev/null 2>&1 || die "jq is required to build the wallpaper manifest"
 	apply="$HOME/.local/bin/hypr-qs-wallpaper-apply"
 	theme=$(trim "$(cat "$HOME/.config/hyprluggage/.current-theme" 2>/dev/null || true)")
 	[[ -n "$theme" ]] || theme="dynamic"
+	theme_label_text=$(theme_label "$theme")
+	effect="wallpaper"
+	[[ "$theme" == "dynamic" ]] && effect="recolor"
 	current=$(current_wallpaper || true)
 	current=$(trim "$current")
+
+	if [[ "$theme" != "dynamic" ]]; then
+		walldir=$(theme_backgrounds_dir "$theme")
+		if [[ -d "$walldir" ]]; then
+			theme_json=$(
+				find "$walldir" -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.png" -o -iname "*.jpeg" -o -iname "*.webp" \) -printf '%f\n' |
+					sort -V |
+					while read -r label; do
+						[[ -n "$label" ]] || continue
+						path="$walldir/$label"
+						jq -n --arg path "$path" --arg label "$label" --arg thumb "$path" --arg section "$theme_label_text" \
+							'{path:$path,label:$label,thumb:$thumb,source:"theme",section:$section}'
+					done | jq -s .
+			)
+			[[ -n "$theme_json" ]] || theme_json='[]'
+		fi
+	fi
 
 	if [[ -d "$wallpaper_dir" ]]; then
 		mapfile -t paths < <(
@@ -301,7 +345,7 @@ build_wallpaper_manifest() {
 			[[ -n "$path" ]] || continue
 			label="${path#"$wallpaper_dir"/}"
 			jq -n --arg path "$path" --arg label "$label" --arg thumb "$path" \
-				'{path:$path,label:$label,thumb:$thumb}'
+				'{path:$path,label:$label,thumb:$thumb,source:"wallpapers",section:"Wallpapers"}'
 		done | jq -s .
 	)
 	[[ -n "$walls_json" ]] || walls_json='[]'
@@ -309,10 +353,13 @@ build_wallpaper_manifest() {
 	jq -n \
 		--arg mode "$mode" \
 		--arg theme "$theme" \
+		--arg themeLabel "$theme_label_text" \
+		--arg effect "$effect" \
 		--arg current "$current" \
 		--arg apply "$apply" \
+		--argjson themewalls "$theme_json" \
 		--argjson wallpapers "$walls_json" \
-		'{mode:$mode,theme:$theme,current:$current,apply:$apply,wallpapers:$wallpapers}'
+		'{mode:$mode,theme:$theme,themeLabel:$themeLabel,effect:$effect,current:$current,apply:$apply,wallpapers:($themewalls + $wallpapers)}'
 }
 
 print_manifest=0
@@ -326,7 +373,7 @@ while [[ $# -gt 0 ]]; do
 		exit 0
 		;;
 	--dynamic)
-		mode="dynamic"
+		mode="wallpaper"
 		shift
 		;;
 	--wallpaper)
@@ -369,13 +416,6 @@ fi
 try_fallback() {
 	local picker apply
 	((no_fallback)) && return 1
-	if [[ "$mode" == "dynamic" ]]; then
-		picker="$HOME/.config/rofi/scripts/selectWall"
-		if [[ -x "$picker" ]]; then
-			exec "$picker"
-		fi
-		return 1
-	fi
 	if [[ "$mode" == "wallpaper" ]]; then
 		picker="$HOME/.config/rofi/scripts/wallPicker"
 		if [[ -x "$picker" ]]; then
@@ -394,20 +434,11 @@ try_fallback() {
 	return 1
 }
 
-if [[ "$mode" == "dynamic" ]]; then
+if [[ "$mode" != "theme" ]]; then
 	theme=$(trim "$(cat "$HOME/.config/hyprluggage/.current-theme" 2>/dev/null || true)")
 	[[ -n "$theme" ]] || theme="dynamic"
-	if [[ "$theme" != "dynamic" ]]; then
-		command -v notify-send >/dev/null 2>&1 && notify-send "Theme Locked" "Switch to Dynamic first" >/dev/null 2>&1 || true
-		exit 0
-	fi
-fi
-
-if [[ "$mode" != "theme" ]]; then
-	wallpaper_count=0
-	if [[ -d "$HOME/Wallpapers" ]]; then
-		wallpaper_count=$(find "$HOME/Wallpapers" -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.gif" \) -print | wc -l)
-	fi
+	wallpaper_count=$(count_wallpaper_choices "$theme")
+	wallpaper_count=${wallpaper_count//[[:space:]]/}
 	if ((wallpaper_count == 0)); then
 		notify_wallpapers_missing
 		exit 1

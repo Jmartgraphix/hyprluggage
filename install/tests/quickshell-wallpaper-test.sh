@@ -1,5 +1,5 @@
 #!/bin/bash
-# Wallpaper manifest, lock, fallback, and --apply checks for hypr-qs-theme.
+# Wallpaper manifest, fallback, apply, and random-wallpaper checks for hypr-qs-theme.
 # Fake HOME under /tmp. No Quickshell UI, no real awww or matugen.
 set -u
 
@@ -7,6 +7,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 LAUNCHER="$ROOT/.local/bin/hypr-qs-theme"
 SELECT="$ROOT/.config/rofi/scripts/selectWall"
 WALLPICKER="$ROOT/.config/rofi/scripts/wallPicker"
+CYCLE="$ROOT/.config/hypr/scripts/cycle-wallpaper"
+APPLY="$ROOT/.local/bin/hypr-qs-wallpaper-apply"
+CHANGE="$ROOT/.config/hypr/scripts/change-theme"
 
 T="$(mktemp -d /tmp/quickshell-wallpaper-test-XXXXXX)"
 trap 'rm -rf "$T"' EXIT
@@ -17,16 +20,21 @@ ok() { echo "OK: $*"; }
 
 mkdir -p "$H/.config/hypr/scripts" "$H/.config/hyprluggage" "$H/.config/rofi/scripts" \
 	"$H/.local/bin" "$H/.local/state/hyprluggage" "$H/Wallpapers/sub" "$T/bin" "$T/runtime" \
-	"$T/repo/install/themes" "$T/repo/themes/dynamic"
+	"$T/repo/install/themes" "$T/repo/themes/dynamic" "$T/repo/themes/kanagawa/backgrounds"
 cp "$ROOT/.config/hypr/scripts/wallpaper-lib.sh" "$H/.config/hypr/scripts/wallpaper-lib.sh"
 cp "$ROOT/.config/hypr/scripts/hyprluggage-dir" "$H/.config/hypr/scripts/hyprluggage-dir"
+cp "$ROOT/.config/hypr/scripts/cycle-wallpaper" "$H/.config/hypr/scripts/cycle-wallpaper"
 cp "$ROOT/.config/rofi/scripts/thumbcache" "$H/.config/rofi/scripts/thumbcache"
-chmod +x "$H/.config/hypr/scripts/hyprluggage-dir" "$H/.config/rofi/scripts/thumbcache"
+cp "$ROOT/.config/rofi/scripts/wallPicker" "$H/.config/rofi/scripts/wallPicker"
+chmod +x "$H/.config/hypr/scripts/hyprluggage-dir" "$H/.config/hypr/scripts/cycle-wallpaper" \
+	"$H/.config/rofi/scripts/thumbcache" "$H/.config/rofi/scripts/wallPicker"
 printf '%s\n' "$T/repo" >"$H/.local/state/hyprluggage/dir"
 printf '%s\n' "dynamic" >"$H/.config/hyprluggage/.current-theme"
 printf 'img\n' >"$H/Wallpapers/plain.jpg"
 printf 'img\n' >"$H/Wallpapers/sub/plain.jpg"
 printf 'img\n' >"$H/Wallpapers/with space.png"
+printf 'img\n' >"$T/repo/themes/kanagawa/backgrounds/theme-a.jpg"
+printf 'img\n' >"$T/repo/themes/kanagawa/backgrounds/theme-b.png"
 
 cat >"$T/repo/install/themes/hyprluggage" <<'EOF'
 #!/bin/bash
@@ -36,7 +44,7 @@ chmod +x "$T/repo/install/themes/hyprluggage"
 
 for f in /usr/bin/* /bin/*; do
 	base=$(basename "$f")
-	[[ "$base" == quickshell || "$base" == awww || "$base" == matugen || "$base" == notify-send || "$base" == pgrep || "$base" == makoctl ]] && continue
+	[[ "$base" == quickshell || "$base" == awww || "$base" == matugen || "$base" == notify-send || "$base" == pgrep || "$base" == makoctl || "$base" == hyprctl ]] && continue
 	[[ -e "$T/bin/$base" ]] && continue
 	ln -s "$f" "$T/bin/$base" 2>/dev/null || true
 done
@@ -61,7 +69,11 @@ cat >"$T/bin/pgrep" <<'EOF'
 #!/bin/bash
 exit 1
 EOF
-chmod +x "$T/bin/notify-send" "$T/bin/awww" "$T/bin/matugen" "$T/bin/pgrep"
+cat >"$T/bin/hyprctl" <<'EOF'
+#!/bin/bash
+printf '[{"width":1920}]\n'
+EOF
+chmod +x "$T/bin/notify-send" "$T/bin/awww" "$T/bin/matugen" "$T/bin/pgrep" "$T/bin/hyprctl"
 NO_QS_PATH="$T/bin"
 
 export HOME="$H" XDG_STATE_HOME="$H/.local/state" XDG_RUNTIME_DIR="$T/runtime" XDG_CACHE_HOME="$H/.cache"
@@ -87,10 +99,15 @@ if [[ "$labels" == "$expected" ]]; then
 else
 	fail "wallpaper labels were: $labels"
 fi
-if printf '%s\n' "$manifest" | jq -e --arg p "$H/Wallpapers/plain.jpg" '.current == $p and .mode == "dynamic"' >/dev/null; then
-	ok "wallpaper manifest records mode and current image"
+if printf '%s\n' "$manifest" | jq -e --arg p "$H/Wallpapers/plain.jpg" '.current == $p and .mode == "wallpaper" and .effect == "recolor"' >/dev/null; then
+	ok "dynamic wallpaper manifest records mode, current image, and recolor effect"
 else
-	fail "wallpaper manifest mode/current mismatch"
+	fail "dynamic wallpaper manifest mode/current/effect mismatch"
+fi
+if printf '%s\n' "$manifest" | jq -e '[.wallpapers[].source] | unique == ["wallpapers"]' >/dev/null; then
+	ok "dynamic manifest lists only ~/Wallpapers"
+else
+	fail "dynamic manifest sources were: $(printf '%s\n' "$manifest" | jq -c '[.wallpapers[].source]')"
 fi
 
 if HOME="$H" XDG_STATE_HOME="$H/.local/state" PATH="$NO_QS_PATH" bash -c 'printf "%s\n" "$1" >"$HOME/.local/state/hyprluggage/dir"' _ "$ROOT" &&
@@ -102,17 +119,56 @@ fi
 printf '%s\n' "$T/repo" >"$H/.local/state/hyprluggage/dir"
 
 printf '%s\n' "kanagawa" >"$H/.config/hyprluggage/.current-theme"
+if static_manifest=$(PATH="$NO_QS_PATH" bash "$LAUNCHER" --wallpaper --print-wallpapers); then
+	ok "static wallpaper manifest prints"
+else
+	fail "static wallpaper manifest exited non-zero"
+fi
+if printf '%s\n' "$static_manifest" | jq -e '.effect == "wallpaper" and .wallpapers[0].source == "theme" and .wallpapers[0].label == "theme-a.jpg" and .wallpapers[1].source == "theme" and .wallpapers[2].source == "wallpapers"' >/dev/null; then
+	ok "static manifest lists theme backgrounds first, then ~/Wallpapers"
+else
+	fail "static manifest order/source mismatch: $(printf '%s\n' "$static_manifest" | jq -c '[.wallpapers[] | {label,source}]')"
+fi
+
 : >"$NOTIFY_LOG"
 if PATH="$NO_QS_PATH" bash "$LAUNCHER" --dynamic --no-fallback; then
-	ok "--dynamic on a static theme exits 0"
+	fail "--dynamic on a static theme exited 0 without quickshell"
 else
-	fail "--dynamic on a static theme exited non-zero"
+	status=$?
+	[[ "$status" -eq 1 ]] && ok "--dynamic on a static theme behaves like --wallpaper" || fail "--dynamic on a static theme exit $status"
 fi
 if grep -q "Theme Locked" "$NOTIFY_LOG"; then
-	ok "--dynamic on a static theme notifies Theme Locked"
+	fail "--dynamic on a static theme notified Theme Locked"
 else
-	fail "--dynamic on a static theme did not notify Theme Locked"
+	ok "--dynamic on a static theme does not notify Theme Locked"
 fi
+
+mv "$H/Wallpapers" "$H/Wallpapers.bak"
+mkdir -p "$H/Wallpapers"
+if empty_static=$(PATH="$NO_QS_PATH" bash "$LAUNCHER" --wallpaper --print-wallpapers) &&
+	printf '%s\n' "$empty_static" | jq -e '.wallpapers | length == 2' >/dev/null; then
+	ok "static theme with empty ~/Wallpapers still builds a theme-background manifest"
+else
+	fail "static empty ~/Wallpapers manifest failed"
+fi
+marker="$T/picker.marker"
+cat >"$H/.config/rofi/scripts/wallPicker" <<EOF
+#!/bin/bash
+printf 'wallpaper\n' >"$marker"
+EOF
+chmod +x "$H/.config/rofi/scripts/wallPicker"
+rm -f "$marker"
+: >"$NOTIFY_LOG"
+PATH="$NO_QS_PATH" bash "$LAUNCHER" --wallpaper || true
+if [[ -f "$marker" ]] && ! grep -q "No Wallpapers Found" "$NOTIFY_LOG"; then
+	ok "static theme with empty ~/Wallpapers still opens the picker"
+else
+	fail "static theme with empty ~/Wallpapers did not open"
+fi
+rm -rf "$H/Wallpapers"
+mv "$H/Wallpapers.bak" "$H/Wallpapers"
+cp "$ROOT/.config/rofi/scripts/wallPicker" "$H/.config/rofi/scripts/wallPicker"
+chmod +x "$H/.config/rofi/scripts/wallPicker"
 
 printf '%s\n' "dynamic" >"$H/.config/hyprluggage/.current-theme"
 mv "$H/Wallpapers" "$H/Wallpapers.bak"
@@ -133,7 +189,6 @@ fi
 rm -rf "$H/Wallpapers"
 mv "$H/Wallpapers.bak" "$H/Wallpapers"
 
-marker="$T/picker.marker"
 cat >"$H/.config/rofi/scripts/selectWall" <<EOF
 #!/bin/bash
 printf 'dynamic\n' >"$marker"
@@ -146,10 +201,10 @@ chmod +x "$H/.config/rofi/scripts/selectWall" "$H/.config/rofi/scripts/wallPicke
 
 rm -f "$marker"
 PATH="$NO_QS_PATH" bash "$LAUNCHER" --dynamic || true
-if [[ -f "$marker" ]] && grep -qx dynamic "$marker"; then
-	ok "--dynamic falls back to selectWall"
+if [[ -f "$marker" ]] && grep -qx wallpaper "$marker"; then
+	ok "--dynamic falls back to wallPicker"
 else
-	fail "--dynamic did not fall back to selectWall"
+	fail "--dynamic did not fall back to wallPicker"
 fi
 
 rm -f "$marker"
@@ -174,6 +229,9 @@ else
 fi
 
 # Restore the real picker scripts for --apply checks.
+cp "$ROOT/.config/rofi/scripts/wallPicker" "$H/.config/rofi/scripts/wallPicker"
+chmod +x "$H/.config/rofi/scripts/wallPicker"
+printf '%s\n' "dynamic" >"$H/.config/hyprluggage/.current-theme"
 : >"$APPLY_LOG"
 : >"$NOTIFY_LOG"
 : >"$HYPRLUGGAGE_TEST_LOG"
@@ -210,6 +268,159 @@ if grep -q "Wallpaper" "$NOTIFY_LOG"; then
 else
 	fail "wallPicker --apply did not notify Wallpaper"
 fi
+
+printf '%s\n' "kanagawa" >"$H/.config/hyprluggage/.current-theme"
+: >"$APPLY_LOG"
+: >"$NOTIFY_LOG"
+theme_bg="$T/repo/themes/kanagawa/backgrounds/theme-a.jpg"
+if PATH="$NO_QS_PATH" bash "$CYCLE" --apply "$theme_bg"; then
+	ok "cycle-wallpaper --apply exited 0"
+else
+	fail "cycle-wallpaper --apply exited non-zero"
+fi
+if [[ "$(readlink "$T/repo/themes/kanagawa/wallpaper")" == "backgrounds/theme-a.jpg" ]]; then
+	ok "cycle-wallpaper --apply updates the theme wallpaper link"
+else
+	fail "cycle-wallpaper --apply wallpaper link is $(readlink "$T/repo/themes/kanagawa/wallpaper" 2>/dev/null || true)"
+fi
+if [[ "$(readlink "$H/.config/hyprluggage/wallpaper")" == "$theme_bg" ]]; then
+	ok "cycle-wallpaper --apply updates the hyprlock link"
+else
+	fail "cycle-wallpaper --apply hyprlock link is $(readlink "$H/.config/hyprluggage/wallpaper" 2>/dev/null || true)"
+fi
+
+: >"$NOTIFY_LOG"
+if PATH="$NO_QS_PATH" bash "$CYCLE" --apply "$H/Wallpapers/plain.jpg"; then
+	fail "cycle-wallpaper --apply accepted a path outside theme backgrounds"
+else
+	ok "cycle-wallpaper --apply rejects a path outside theme backgrounds"
+fi
+if grep -q "Wallpaper not found" "$NOTIFY_LOG"; then
+	ok "cycle-wallpaper --apply notifies Wallpaper not found"
+else
+	fail "cycle-wallpaper --apply did not notify Wallpaper not found"
+fi
+
+printf '%s\n' "dynamic" >"$H/.config/hyprluggage/.current-theme"
+: >"$NOTIFY_LOG"
+if PATH="$NO_QS_PATH" bash "$CYCLE" --apply "$theme_bg"; then
+	ok "cycle-wallpaper --apply refuses on dynamic"
+else
+	fail "cycle-wallpaper --apply on dynamic exited non-zero"
+fi
+if grep -q "SUPER+ALT+SPACE" "$NOTIFY_LOG"; then
+	ok "cycle-wallpaper on dynamic points to SUPER+ALT+SPACE"
+else
+	fail "cycle-wallpaper on dynamic notification: $(cat "$NOTIFY_LOG")"
+fi
+
+cat >"$H/.config/hypr/scripts/cycle-wallpaper" <<EOF
+#!/bin/bash
+printf 'theme %s\n' "\$2" >"$marker"
+EOF
+cat >"$H/.config/rofi/scripts/wallPicker" <<EOF
+#!/bin/bash
+printf 'wallpapers %s\n' "\$2" >"$marker"
+EOF
+chmod +x "$H/.config/hypr/scripts/cycle-wallpaper" "$H/.config/rofi/scripts/wallPicker"
+
+rm -f "$marker"
+PATH="$NO_QS_PATH" bash "$APPLY" theme "$theme_bg"
+if [[ -f "$marker" ]] && grep -qx "theme $theme_bg" "$marker"; then
+	ok "hypr-qs-wallpaper-apply theme reaches cycle-wallpaper --apply"
+else
+	fail "hypr-qs-wallpaper-apply theme did not reach cycle-wallpaper"
+fi
+
+rm -f "$marker"
+PATH="$NO_QS_PATH" bash "$APPLY" wallpapers "$H/Wallpapers/plain.jpg"
+if [[ -f "$marker" ]] && grep -qx "wallpapers $H/Wallpapers/plain.jpg" "$marker"; then
+	ok "hypr-qs-wallpaper-apply wallpapers reaches wallPicker --apply"
+else
+	fail "hypr-qs-wallpaper-apply wallpapers did not reach wallPicker"
+fi
+
+rm -f "$marker"
+PATH="$NO_QS_PATH" bash "$APPLY" wallpaper "$H/Wallpapers/plain.jpg"
+if [[ -f "$marker" ]] && grep -qx "wallpapers $H/Wallpapers/plain.jpg" "$marker"; then
+	ok "hypr-qs-wallpaper-apply wallpaper alias reaches wallPicker --apply"
+else
+	fail "hypr-qs-wallpaper-apply wallpaper alias failed"
+fi
+
+cp "$ROOT/.config/hypr/scripts/cycle-wallpaper" "$H/.config/hypr/scripts/cycle-wallpaper"
+cp "$ROOT/.config/rofi/scripts/wallPicker" "$H/.config/rofi/scripts/wallPicker"
+chmod +x "$H/.config/hypr/scripts/cycle-wallpaper" "$H/.config/rofi/scripts/wallPicker"
+
+printf '%s\n' "kanagawa" >"$H/.config/hyprluggage/.current-theme"
+: >"$NOTIFY_LOG"
+: >"$APPLY_LOG"
+if PATH="$NO_QS_PATH" bash "$CHANGE"; then
+	ok "change-theme on a static theme exits 0"
+else
+	fail "change-theme on a static theme exited non-zero"
+fi
+if grep -q "Theme Locked" "$NOTIFY_LOG"; then
+	fail "change-theme on a static theme notified Theme Locked"
+else
+	ok "change-theme on a static theme does not notify Theme Locked"
+fi
+if grep -q '^awww ' "$APPLY_LOG"; then
+	ok "change-theme on a static theme applies a wallpaper"
+else
+	fail "change-theme on a static theme did not apply a wallpaper"
+fi
+
+mv "$H/Wallpapers" "$H/Wallpapers.bak"
+mkdir -p "$H/Wallpapers"
+: >"$NOTIFY_LOG"
+: >"$APPLY_LOG"
+rm -f "$T/repo/themes/kanagawa/wallpaper"
+if PATH="$NO_QS_PATH" bash "$CHANGE"; then
+	ok "change-theme on static with only theme backgrounds exits 0"
+else
+	fail "change-theme on static with only theme backgrounds exited non-zero"
+fi
+if [[ "$(readlink "$T/repo/themes/kanagawa/wallpaper" 2>/dev/null || true)" == backgrounds/* ]]; then
+	ok "change-theme on static can pick a theme background"
+else
+	fail "change-theme on static did not apply a theme background"
+fi
+rm -rf "$H/Wallpapers"
+mv "$H/Wallpapers.bak" "$H/Wallpapers"
+
+printf '%s\n' "dynamic" >"$H/.config/hyprluggage/.current-theme"
+: >"$APPLY_LOG"
+: >"$NOTIFY_LOG"
+: >"$HYPRLUGGAGE_TEST_LOG"
+if PATH="$NO_QS_PATH" bash "$CHANGE"; then
+	ok "change-theme on dynamic exits 0"
+else
+	fail "change-theme on dynamic exited non-zero"
+fi
+if grep -q '^matugen ' "$APPLY_LOG"; then
+	ok "change-theme on dynamic runs Matugen"
+else
+	fail "change-theme on dynamic did not run Matugen"
+fi
+
+mv "$H/Wallpapers" "$H/Wallpapers.bak"
+mkdir -p "$H/Wallpapers"
+: >"$NOTIFY_LOG"
+if PATH="$NO_QS_PATH" bash "$CHANGE"; then
+	fail "change-theme on dynamic with empty ~/Wallpapers exited 0"
+else
+	status=$?
+	[[ "$status" -eq 1 ]] && ok "change-theme on dynamic with empty ~/Wallpapers exits 1" || fail "change-theme empty dynamic exit $status"
+fi
+sleep 0.2
+if grep -q "No Wallpapers Found" "$NOTIFY_LOG"; then
+	ok "change-theme on dynamic with empty ~/Wallpapers notifies"
+else
+	fail "change-theme empty dynamic did not notify"
+fi
+rm -rf "$H/Wallpapers"
+mv "$H/Wallpapers.bak" "$H/Wallpapers"
 
 if ((fails)); then
 	echo "$fails failed"

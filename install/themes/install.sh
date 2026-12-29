@@ -323,7 +323,7 @@ page_two() {
 
     center_text "After reboot, pick your first theme:" "$C_DIM"
     echo
-    center_text "hyprluggage switch <theme>  ·  Super+Ctrl+Shift+Space" "$C_CORAL"
+    center_text "hyprluggage switch <theme>  ·  Super+Shift+Space" "$C_CORAL"
     echo
     center_text "This fixes any initial Hyprland errors." "$C_DIMMER"
 

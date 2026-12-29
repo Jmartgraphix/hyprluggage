@@ -14,6 +14,7 @@ Item {
 	property string hintText: "Left/Right move | type to filter | Enter apply | Esc close"
 	property string emptyText: "No themes"
 	property string noMatchText: "No matches"
+	property string badgeText: ""
 
 	property var matchIndices: []
 	property int selectedIndex: 0
@@ -61,9 +62,10 @@ Item {
 		var next = []
 		for (var i = 0; i < items.length; i++) {
 			var item = items[i] || {}
-			var key = String(item.key || "").toLowerCase()
+			var key = String(item.key || "")
+			var base = key.substring(key.lastIndexOf("/") + 1).toLowerCase()
 			var label = String(item.label || "").toLowerCase()
-			if (!q || key.indexOf(q) !== -1 || label.indexOf(q) !== -1)
+			if (!q || label.indexOf(q) !== -1 || base.indexOf(q) !== -1)
 				next.push(i)
 		}
 		matchIndices = next
@@ -116,6 +118,31 @@ Item {
 
 	function isFilterChar(text) {
 		return typeof text === "string" && text.length === 1 && text.charCodeAt(0) >= 32 && text.charCodeAt(0) !== 127
+	}
+
+	function itemSection(item) {
+		if (!item)
+			return ""
+		if (typeof item.section === "string" && item.section)
+			return item.section
+		if (item.data && typeof item.data.section === "string")
+			return item.data.section
+		return ""
+	}
+
+	function distinctSectionCount() {
+		var seen = {}
+		var count = 0
+		var i
+		var section
+		for (i = 0; i < items.length; i++) {
+			section = itemSection(items[i])
+			if (section && !seen[section]) {
+				seen[section] = true
+				count++
+			}
+		}
+		return count
 	}
 
 	onItemsChanged: syncItems()
@@ -382,6 +409,38 @@ Item {
 						}
 					}
 				}
+			}
+
+			Rectangle {
+				id: effectBadge
+				visible: root.badgeText.length > 0
+				anchors.horizontalCenter: parent.horizontalCenter
+				anchors.bottom: itemLabel.top
+				anchors.bottomMargin: root.distinctSectionCount() > 1 && root.itemSection(root.selectedItem) ? 28 : 10
+				height: 22
+				width: effectBadgeLabel.implicitWidth + 16
+				radius: 11
+				color: ThemeColors.accent || "#7aa2f7"
+
+				Text {
+					id: effectBadgeLabel
+					anchors.centerIn: parent
+					text: root.badgeText
+					color: ThemeColors.background || "#1a1b26"
+					font.pixelSize: 11
+					font.bold: true
+				}
+			}
+
+			Text {
+				id: sectionLabel
+				visible: root.distinctSectionCount() > 1 && root.itemSection(root.selectedItem).length > 0
+				anchors.horizontalCenter: parent.horizontalCenter
+				anchors.bottom: itemLabel.top
+				anchors.bottomMargin: 6
+				color: ThemeColors.muted || "#565f89"
+				font.pixelSize: 14
+				text: root.itemSection(root.selectedItem)
 			}
 
 			Text {

@@ -11,6 +11,8 @@ Item {
 	property string currentPath: ""
 	property string applyPath: ""
 	property string mode: "wallpaper"
+	property string effect: "wallpaper"
+	property string themeLabel: ""
 	property bool manifestReady: false
 	readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || ((Quickshell.env("HOME") || "") + "/.local/state")
 	readonly property string manifestFile: Quickshell.env("HYPRLUGGAGE_QS_WALLPAPERS") || (stateHome + "/hyprluggage/quickshell-wallpapers.json")
@@ -25,6 +27,8 @@ Item {
 				label: wall.label || path,
 				image: wall.thumb || path,
 				current: path !== "" && path === currentPath,
+				section: wall.section || "",
+				source: wall.source || "wallpapers",
 				data: wall
 			})
 		}
@@ -44,6 +48,8 @@ Item {
 		currentPath = (data && typeof data.current === "string") ? data.current : ""
 		applyPath = (data && typeof data.apply === "string") ? data.apply : ""
 		mode = (data && typeof data.mode === "string") ? data.mode : "wallpaper"
+		effect = (data && typeof data.effect === "string") ? data.effect : "wallpaper"
+		themeLabel = (data && typeof data.themeLabel === "string") ? data.themeLabel : ""
 		wallpapers = (data && Array.isArray(data.wallpapers)) ? data.wallpapers : []
 		mapItems()
 		manifestReady = true
@@ -60,6 +66,7 @@ Item {
 			closePicker()
 			return
 		}
+		var source = item.source || (item.data && item.data.source) || "wallpapers"
 		applyProc.command = [
 			"systemd-run", "--user", "--quiet", "--collect",
 			"-E", "WAYLAND_DISPLAY",
@@ -67,7 +74,7 @@ Item {
 			"-E", "DBUS_SESSION_BUS_ADDRESS",
 			"-E", "XDG_RUNTIME_DIR",
 			"-E", "HYPRLAND_INSTANCE_SIGNATURE",
-			applyPath, mode, item.key
+			applyPath, source, item.key
 		]
 		applyProc.startDetached()
 		closePicker()
@@ -96,6 +103,7 @@ Item {
 		ready: root.manifestReady
 		showSwatches: false
 		emptyText: "No wallpapers"
+		badgeText: root.manifestReady ? (root.effect === "recolor" ? "Recolors desktop" : "Wallpaper only") : ""
 		onActivated: function(item) {
 			root.applyItem(item)
 		}

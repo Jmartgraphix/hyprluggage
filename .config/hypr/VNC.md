@@ -21,13 +21,13 @@ Super/Win is often swallowed by the local OS, browser, or Moonlight client. Hypr
 | Share file | **Ctrl+Alt+U** (Super+Alt+U) |
 | Share clipboard | **Ctrl+Alt+Shift+P** (Super+Shift+U). Before v3.4.6 this was Ctrl+Alt+Shift+S; plain Ctrl+Alt+P is the screenshot |
 | Launcher | **Ctrl+Alt+Space** |
-| Theme switcher | **Ctrl+Alt+Shift+Y** (Super+Ctrl+Shift+Space) |
-| Theme Matugen apply | **Ctrl+Alt+Shift+T** (Super+Ctrl+Space) |
-| Theme wallpaper picker | **Ctrl+Alt+Shift+Space** (Super+Alt+Space) |
+| Theme switcher | **Ctrl+Alt+Shift+Y** (Super+Shift+Space) |
+| Toggle waybar | **Ctrl+Alt+Shift+W** (Super+Ctrl+Space) |
+| Wallpaper picker | **Ctrl+Alt+Shift+Space** (Super+Alt+Space) |
 | Theme random wallpaper | **Ctrl+Alt+Shift+G** (Super+Ctrl+Alt+Space) |
 | Theme browse | **Ctrl+Alt+Shift+U** (Super+Alt+I) |
 | Theme Hyprluggage TUI | **Ctrl+Alt+I** (Super+I) |
-| Theme wallpapers cycle | **Ctrl+Alt+Shift+Up/Left/Right** (Super+Alt+arrows) |
+| Theme next/previous wallpaper | **Ctrl+Alt+Shift+Left/Right** (Super+Alt+Left/Right) |
 | Quake console | **Ctrl+Alt+[** to toggle, **Ctrl+Alt+Shift+[** to move a window in (Super+grave). Gatwy uses Ctrl+Alt+grave for its side panel |
 
 Space-family Super chords collide under Ctrl+Alt, so several theme binds are **remapped** to letter keys. Search **theme** in Ctrl+Alt+K to list them all.

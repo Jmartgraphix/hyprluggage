@@ -1144,8 +1144,8 @@ Commands:
 Keybindings:
   SUPER+I                     Hyprluggage TUI
   SUPER+SHIFT+I               Web app install
-  SUPER+CTRL+SHIFT+SPACE      Theme switcher
-  SUPER+CTRL+SPACE            Matugen theme from wallpaper
+  SUPER+SHIFT+SPACE           Theme switcher
+  SUPER+CTRL+SPACE            Toggle waybar
   SUPER+ALT+SPACE             Wallpaper picker
   SUPER+ALT+LEFT/RIGHT        Cycle wallpapers
   SUPER+BACKSPACE             Toggle terminal transparency

@@ -13,7 +13,7 @@ killall nautilus 2>/dev/null || true
 
 # Trigger GTK theme reload for running GTK apps (including Thunar).
 # Do NOT synthesize Escape here: if Super is still held from the theme-picker
-# chord (Super+Ctrl+Shift+Space), Escape becomes Super+Escape → powermenu.
+# chord (Super+Shift+Space), Escape becomes Super+Escape → powermenu.
 if command -v gsettings &>/dev/null; then
 	current_theme=$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null || echo "'adw-gtk3-dark'")
 	gsettings set org.gnome.desktop.interface gtk-theme "$(echo "$current_theme" | tr -d "'")" &>/dev/null || true

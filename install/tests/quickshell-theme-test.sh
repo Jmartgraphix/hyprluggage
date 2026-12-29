@@ -173,6 +173,13 @@ else
 	fail "hyprluggage switch did not reach hypr-qs-theme"
 fi
 
+if grep -q 'SUPER + CTRL + SHIFT + SPACE' "$ROOT/.config/hypr/bindings.lua" ||
+	grep -q 'SUPER + ALT + up' "$ROOT/.config/hypr/bindings.lua"; then
+	fail "bindings.lua still has a removed theme or wallpaper chord"
+else
+	ok "bindings.lua dropped the old theme switcher and theme-background picker chords"
+fi
+
 if ((fails)); then
 	echo "$fails failed"
 	exit 1

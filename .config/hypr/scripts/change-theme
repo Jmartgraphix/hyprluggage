@@ -1,45 +1,83 @@
 #!/bin/bash
-# Random dynamic wallpaper + matugen. Locked out on static themes.
+# Random wallpaper. On dynamic, also regenerates colors from ~/Wallpapers.
 
 source "$HOME/.config/hypr/scripts/wallpaper-lib.sh"
 
 CURRENT_THEME=$(current_hyprluggage_theme)
-if [[ "$CURRENT_THEME" != "dynamic" ]]; then
-	notify-send "Theme Locked" "Switch to Dynamic first"
-	exit 0
-fi
-
 WALLPAPER_DIR="$HOME/Wallpapers/"
 STATE_FILE="$HOME/.current_wallpaper_index"
 
-mapfile -t WALLPAPERS < <(find "$WALLPAPER_DIR" -type f \( -iname '*.jpg' -o -iname '*.png' \) | sort)
-
-NUM_WALLPAPERS=${#WALLPAPERS[@]}
-if [[ "$NUM_WALLPAPERS" -eq 0 ]]; then
+notify_missing() {
 	(
 		action=$(notify-send -A "open=Get Wallpapers" --wait "No Wallpapers Found" "Add images to ~/Wallpapers to use dynamic theming")
 		[[ "$action" == "open" ]] && xdg-open "https://github.com/Jmartgraphix/Wallpapers"
 	) &
+}
+
+if [[ "$CURRENT_THEME" == "dynamic" ]]; then
+	mapfile -t WALLPAPERS < <(find "$WALLPAPER_DIR" -type f \( -iname '*.jpg' -o -iname '*.png' \) | sort)
+
+	NUM_WALLPAPERS=${#WALLPAPERS[@]}
+	if [[ "$NUM_WALLPAPERS" -eq 0 ]]; then
+		notify_missing
+		exit 1
+	fi
+
+	INDEX=$((RANDOM % NUM_WALLPAPERS))
+	echo "$INDEX" >"$STATE_FILE"
+	CURRENT_WALLPAPER="${WALLPAPERS[$INDEX]}"
+
+	apply_wallpaper "$CURRENT_WALLPAPER" \
+		--transition-type center \
+		--transition-pos top-right \
+		--transition-fps 120 \
+		--transition-duration 1 \
+		--transition-bezier 0.25,0.1,0.25,1.0 || exit 1   # apply_wallpaper reports matugen failures
+
+	# Extra session refresh for dynamic (apply_wallpaper already reloads hyprluggage).
+	command -v restart-app &>/dev/null && restart-app swayosd-server || true
+	pgrep -x nautilus >/dev/null && (
+		pkill -x nautilus
+		nautilus &>/dev/null &
+		disown
+	)
+
+	notify-send -i "$CURRENT_WALLPAPER" "Dynamic" "Colors from wallpaper"
+	exit 0
+fi
+
+repo_dir=$(hyprluggage_repo_dir)
+WALLDIR="$repo_dir/themes/$CURRENT_THEME/backgrounds"
+theme_walls=()
+user_walls=()
+
+if [[ -d "$WALLDIR" ]]; then
+	mapfile -t theme_walls < <(find "$WALLDIR" -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.png" -o -iname "*.jpeg" -o -iname "*.webp" \) -printf '%f\n' | sort -V | while read -r f; do echo "$WALLDIR/$f"; done)
+fi
+if [[ -d "$HOME/Wallpapers" ]]; then
+	mapfile -t user_walls < <(find "$HOME/Wallpapers" -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.gif" \) -print | LC_ALL=C sort)
+fi
+
+combined=()
+[[ ${#theme_walls[@]} -gt 0 ]] && combined+=("${theme_walls[@]}")
+[[ ${#user_walls[@]} -gt 0 ]] && combined+=("${user_walls[@]}")
+
+if [[ ${#combined[@]} -eq 0 ]]; then
+	notify_missing
 	exit 1
 fi
 
-INDEX=$((RANDOM % NUM_WALLPAPERS))
-echo "$INDEX" >"$STATE_FILE"
-CURRENT_WALLPAPER="${WALLPAPERS[$INDEX]}"
+CURRENT_WALLPAPER="${combined[$((RANDOM % ${#combined[@]}))]}"
+
+if [[ -d "$WALLDIR" && "$(dirname "$(readlink -f "$CURRENT_WALLPAPER")")" == "$(readlink -f "$WALLDIR")" ]]; then
+	exec "$HOME/.config/hypr/scripts/cycle-wallpaper" --apply "$CURRENT_WALLPAPER"
+fi
 
 apply_wallpaper "$CURRENT_WALLPAPER" \
 	--transition-type center \
 	--transition-pos top-right \
 	--transition-fps 120 \
 	--transition-duration 1 \
-	--transition-bezier 0.25,0.1,0.25,1.0 || exit 1   # apply_wallpaper reports matugen failures
+	--transition-bezier 0.25,0.1,0.25,1.0 || exit 1
 
-# Extra session refresh for dynamic (apply_wallpaper already reloads hyprluggage).
-command -v restart-app &>/dev/null && restart-app swayosd-server || true
-pgrep -x nautilus >/dev/null && (
-	pkill -x nautilus
-	nautilus &>/dev/null &
-	disown
-)
-
-notify-send -i "$CURRENT_WALLPAPER" "Dynamic" "Colors from wallpaper"
+notify-send -i "$CURRENT_WALLPAPER" "Random Wallpaper" "$(basename "$CURRENT_WALLPAPER")"
