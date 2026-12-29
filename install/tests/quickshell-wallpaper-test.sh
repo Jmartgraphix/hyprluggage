@@ -443,6 +443,42 @@ else
 	fail "change-theme does not call refresh_dynamic_session"
 fi
 
+if grep -Fq 'exec "$HOME/.config/hypr/scripts/change-theme"' "$ROOT/.config/waybar/scripts/random-wall"; then
+	ok "random-wall execs change-theme"
+else
+	fail "random-wall does not exec change-theme"
+fi
+
+if grep -q 'rofi -i -dmenu' "$ROOT/.config/hypr/scripts/cycle-wallpaper"; then
+	fail "cycle-wallpaper still opens the old rofi picker"
+else
+	ok "cycle-wallpaper no longer contains rofi -i -dmenu"
+fi
+
+cat >"$T/bin/hypr-qs-theme" <<EOF
+#!/bin/bash
+printf 'qs %s\n' "\$*" >"$marker"
+EOF
+chmod +x "$T/bin/hypr-qs-theme"
+rm -f "$marker"
+printf '%s\n' "dynamic" >"$H/.config/hyprluggage/.current-theme"
+if PATH="$NO_QS_PATH" bash "$CYCLE"; then
+	ok "cycle-wallpaper with no args exited 0"
+else
+	fail "cycle-wallpaper with no args exited non-zero"
+fi
+if [[ -f "$marker" ]] && grep -qx 'qs --wallpaper' "$marker"; then
+	ok "cycle-wallpaper with no args execs hypr-qs-theme --wallpaper"
+else
+	fail "cycle-wallpaper with no args did not exec hypr-qs-theme --wallpaper: $(cat "$marker" 2>/dev/null || true)"
+fi
+
+if grep -q 'Super+Shift+Space' "$ROOT/.config/systemd/user/waybar.service"; then
+	fail "waybar.service still mentions Super+Shift+Space"
+else
+	ok "waybar.service does not mention Super+Shift+Space"
+fi
+
 if ((fails)); then
 	echo "$fails failed"
 	exit 1
